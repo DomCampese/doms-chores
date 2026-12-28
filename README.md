@@ -39,6 +39,10 @@ board again. Boards also load every 30 seconds in case a socket is cut off.
 - **To do is ordered by points until someone moves a chore.** Hold a chore to drag
   it. The order is shared, and new chores go after the moved ones. **Sort by
   points** goes back.
+- **Suggestions come from what the house did before** (`shared/suggestions.ts`). The
+  usual gap between two times is the median of the last six. A chore done once is
+  suggested after a week. Skipping hides it for the week, and for good after
+  enough skips, until someone does it again. Names have to match.
 - **The bar at the top is the race and the goal.** Each block is one person's
   points. Together they fill the goal.
 - **A new goal applies from this week on.** Past weeks keep the goal they had.

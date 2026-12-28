@@ -1,5 +1,6 @@
 import {
   MAX_PEOPLE,
+  POINTS_PER_DAY_WAITED,
   worth,
   type Board,
   type Chore,
@@ -11,6 +12,7 @@ import {
   type Score,
 } from '../shared/chores'
 import { addDays, weekStart } from '../shared/dates'
+import { HISTORY_DAYS, suggest, type PastChore, type Skip } from '../shared/suggestions'
 
 interface ChoreRow {
   id: string
@@ -40,7 +42,8 @@ const goalFor = (db: D1Database, week: string) =>
 export async function readBoard(db: D1Database, today: string): Promise<Board> {
   const week = weekStart(today)
   const lastWeek = addDays(week, -7)
-  const [people, goal, chores, done, lastGoal, scores] = await db.batch([
+  const historyStart = addDays(today, -HISTORY_DAYS)
+  const [people, goal, choreRows, done, lastGoal, scores, history, skips] = await db.batch([
     db.prepare('SELECT id, name FROM people WHERE removed = 0 ORDER BY id'),
     goalFor(db, week),
     db.prepare('SELECT * FROM chores WHERE due_date IS NOT NULL ORDER BY due_date, title'),
@@ -58,14 +61,31 @@ export async function readBoard(db: D1Database, today: string): Promise<Board> {
          WHERE done_date >= ? AND done_date < ? GROUP BY person_id ORDER BY points DESC, name`,
       )
       .bind(lastWeek, week),
+    db
+      .prepare(
+        `SELECT title, done_date AS doneDate,
+           points - MAX(0, julianday(claimed_date) - julianday(due_date)) * ${POINTS_PER_DAY_WAITED} AS points
+         FROM completions WHERE done_date >= ? ORDER BY done_date, id`,
+      )
+      .bind(historyStart),
+    db
+      .prepare('SELECT title, skipped_date AS skippedDate FROM skipped_suggestions WHERE skipped_date >= ?')
+      .bind(historyStart),
   ])
+  const chores = (choreRows.results as ChoreRow[]).map(choreFrom)
   return {
     today,
     people: people.results as Person[],
     goal: goal.results[0] as Goal,
-    chores: (chores.results as ChoreRow[]).map(choreFrom),
+    chores,
     done: done.results as Completion[],
     lastWeek: { weekStart: lastWeek, goal: lastGoal.results[0] as Goal, scores: scores.results as Score[] },
+    suggestions: suggest(
+      history.results as PastChore[],
+      skips.results as Skip[],
+      chores.map(({ title }) => title),
+      today,
+    ),
   }
 }
 
@@ -209,3 +229,6 @@ export async function addIdea(db: D1Database, personId: number, text: string, to
 
 export const deleteIdea = (db: D1Database, id: number) =>
   db.prepare('DELETE FROM ideas WHERE id = ?').bind(id).run()
+
+export const skipSuggestion = (db: D1Database, title: string, today: string) =>
+  db.prepare('INSERT OR IGNORE INTO skipped_suggestions VALUES (?, ?)').bind(title, today).run()

@@ -14,6 +14,7 @@ import { Note } from './Note'
 import { PersonPicker } from './PersonPicker'
 import { SortableNotes } from './SortableNotes'
 import { Standings } from './Standings'
+import { Suggestions } from './Suggestions'
 import { Version } from './Version'
 import { WeekResults } from './WeekResults'
 
@@ -108,6 +109,7 @@ export function App() {
   const free = board.chores.filter((chore) => chore.claimedBy === null)
   const todo = inOrder(free.filter((chore) => chore.dueDate <= today), today)
   const later = free.filter((chore) => chore.dueDate > today)
+  const isNew = board.chores.length + board.done.length + board.suggestions.length === 0
   const showResults = lastWeek.scores.length > 0 && (seenWeek ?? '') < lastWeek.weekStart
 
   /** Null if it failed. After a conflict the board is out of date, so it loads again. */
@@ -180,13 +182,13 @@ export function App() {
       <main class="board" data-column={column}>
         <section class="todo">
           <h2>To do</h2>
-          {board.chores.length === 0 && board.done.length === 0 && (
+          {isNew && (
             <div class="empty">
               <p>The board is empty. Add the chores your place needs, with points for how much work each one is.</p>
               <button type="button" class="light" onClick={() => setPanel({ name: 'chore' })}>Add the first chore</button>
             </div>
           )}
-          {todo.length === 0 && board.chores.length + board.done.length > 0 && <p class="empty">Nothing to do right now.</p>}
+          {todo.length === 0 && !isNew && <p class="empty">Nothing to do right now.</p>}
           <SortableNotes onDragging={(dragging) => { isDragging.current = dragging }} onMove={move}>
             {todo.map((chore) => (
               <Note
@@ -203,6 +205,15 @@ export function App() {
           </SortableNotes>
           {todo.some(({ position }) => position !== null) && (
             <button type="button" class="link" disabled={busyId !== null} onClick={() => void saveOrder([])}>Sort by points</button>
+          )}
+          {board.suggestions.length > 0 && (
+            <Suggestions
+              suggestions={board.suggestions}
+              today={today}
+              busy={busyId !== null}
+              onAdd={({ title, points }) => void change(title, () => api.addChore({ title, points }))}
+              onSkip={({ title }) => void change(title, () => api.skipSuggestion(title))}
+            />
           )}
           {later.length > 0 && (
             <div class="later">

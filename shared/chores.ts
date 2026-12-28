@@ -1,4 +1,5 @@
 import { daysBetween } from './dates'
+import type { Suggestion } from './suggestions'
 
 export interface Person {
   id: number
@@ -46,6 +47,7 @@ export interface Board {
   /** Finished this week, latest first. */
   done: Completion[]
   lastWeek: { weekStart: string; goal: Goal; scores: Score[] }
+  suggestions: Suggestion[]
 }
 
 export interface Idea {
@@ -132,7 +134,9 @@ export const readGoal = (input: Fields): Goal => ({
   points: readWhole(input.points, 'The points', 1, MAX_GOAL_POINTS),
 })
 
+export const readTitle = (input: Fields) => readText(input.title, 'The chore', LIMITS.title)
+
 export const readChore = (input: Fields): ChoreInput => ({
-  title: readText(input.title, 'The chore', LIMITS.title),
+  title: readTitle(input),
   points: readWhole(input.points, 'The points', 1, MAX_CHORE_POINTS),
 })

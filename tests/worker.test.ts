@@ -251,3 +251,17 @@ it('refuses live updates without a valid token', async () => {
   expect((await openLive(`${LIVE_PROTOCOL}, wrong`)).status).toBe(401)
   expect((await makeRequest('GET', 'live')).status).toBe(426)
 })
+
+it('suggests a past chore with its own points, until it is skipped or added', async () => {
+  const { dom, id } = await setUp()
+  setDay(THURSDAY)
+  await change('PUT', `chores/${id}/claim`, { personId: dom })
+  expect((await change('POST', `chores/${id}/finish`)).suggestions).toEqual([])
+  setDay(NEXT_MONDAY)
+  const { suggestions } = await loadBoard()
+  expect(suggestions).toEqual([{ title: 'Dishes', points: 10, lastDone: THURSDAY, everyDays: null }])
+  expect((await change('POST', 'chores', { title: 'dishes', points: 10 })).suggestions).toEqual([])
+  const { chores } = await loadBoard()
+  expect((await change('DELETE', `chores/${chores[0].id}`)).suggestions).toHaveLength(1)
+  expect((await change('POST', 'suggestions/skip', { title: 'Dishes' })).suggestions).toEqual([])
+})

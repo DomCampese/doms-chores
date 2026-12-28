@@ -12,6 +12,7 @@ import {
   readName,
   readOrder,
   readPersonId,
+  readTitle,
 } from '../shared/chores'
 import { houseDate } from '../shared/dates'
 import { createToken, isPassword, isToken, signedIn, type AppEnv } from './auth'
@@ -162,6 +163,11 @@ app.post('/chores/:id/finish', async (c) => {
 app.delete('/completions/:id{\\d+}', async (c) => {
   const undone = await store.undoCompletion(c.env.DB, Number(c.req.param('id')), today())
   if (!undone) throw conflict('That was already undone, or its week is over.')
+  return sendBoard(c)
+})
+
+app.post('/suggestions/skip', async (c) => {
+  await store.skipSuggestion(c.env.DB, readTitle(await readBody(c)), today())
   return sendBoard(c)
 })
 

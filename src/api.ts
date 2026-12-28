@@ -67,6 +67,7 @@ export const claim = (id: string, personId: number) => makeRequest('PUT', `chore
 export const putBack = (id: string) => makeRequest('DELETE', `chores/${id}/claim`)
 export const finish = (id: string) => makeRequest('POST', `chores/${id}/finish`)
 export const undo = (completionId: number) => makeRequest('DELETE', `completions/${completionId}`)
+export const skipSuggestion = (title: string) => makeRequest('POST', 'suggestions/skip', { title })
 export const loadIdeas = () => makeRequest<Idea[]>('GET', 'ideas')
 export const sendIdea = (personId: number, text: string) => makeRequest<Idea[]>('POST', 'ideas', { personId, text })
 export const deleteIdea = (id: number) => makeRequest<Idea[]>('DELETE', `ideas/${id}`)
