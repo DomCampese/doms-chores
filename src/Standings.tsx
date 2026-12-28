@@ -1,11 +1,12 @@
 import { winners, type Board } from '../shared/chores'
+import { describeWeekEnd } from './describe'
 import { Crown } from './WeekResults'
 
 const pointsOf = (board: Board, personId: number) =>
   board.done.filter((c) => c.personId === personId).reduce((sum, { points }) => sum + points, 0)
 
 /** One bar for the race and the goal: each block is a person's points. Whoever leads comes first. */
-export function Standings({ board }: { board: Board }) {
+export function Standings({ board, onShowRules }: { board: Board; onShowRules(): void }) {
   const { goal, people } = board
   const champions = winners(board.lastWeek.scores)
   const blocks = people
@@ -24,6 +25,7 @@ export function Standings({ board }: { board: Board }) {
         ))}
         {left > 0 && <li class="left" aria-hidden="true" style={{ flexGrow: left }} />}
       </ol>
+      <p class="week-end"><span>{describeWeekEnd(board.today)}</span> <button type="button" class="link" onClick={onShowRules}>How it works</button></p>
     </section>
   )
 }

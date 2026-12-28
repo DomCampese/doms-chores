@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { InvalidInput, nextDue, readChore, winners, worth } from '../shared/chores'
 import { houseDate, onOrAfter, weekStart } from '../shared/dates'
+import { describeComeback, describeWeekEnd } from '../src/describe'
 
 const chore = { points: 10, dueDate: '2027-01-04', claimedDate: null }
 
@@ -25,6 +26,18 @@ it('starts the week on Monday', () => {
   expect(weekStart('2027-01-04')).toBe('2027-01-04')
   expect(weekStart('2027-01-10')).toBe('2027-01-04')
   expect(onOrAfter('2027-01-10', 1)).toBe('2027-01-11')
+})
+
+it('gives an example of when a chore comes back', () => {
+  expect(describeComeback(1, '2027-01-04')).toBe("Do it today and it's back tomorrow.")
+  expect(describeComeback(3, '2027-01-04')).toBe("Do it today and it's back on Thursday.")
+  expect(describeComeback(14, '2027-01-04')).toBe("Do it today and it's back on Jan 18.")
+})
+
+it('says when the week ends', () => {
+  expect(describeWeekEnd('2027-01-04')).toBe('Ends Sunday night, 6 days left')
+  expect(describeWeekEnd('2027-01-09')).toBe('Ends tomorrow night')
+  expect(describeWeekEnd('2027-01-10')).toBe('Ends tonight')
 })
 
 it('changes the date at midnight in New York, in winter and summer', () => {

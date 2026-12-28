@@ -4,6 +4,7 @@ const API_URL: string = import.meta.env.VITE_API_URL ?? ''
 const SESSION_KEY = 'doms-chores-token'
 const PERSON_KEY = 'doms-chores-person'
 const SEEN_WEEK_KEY = 'doms-chores-seen-week'
+const SEEN_RULES_KEY = 'doms-chores-seen-rules'
 
 export class ApiError extends Error {
   constructor(
@@ -23,6 +24,9 @@ export const savePerson = (id: number) => localStorage.setItem(PERSON_KEY, Strin
 /** The latest week whose results this device has shown. */
 export const seenWeek = () => localStorage.getItem(SEEN_WEEK_KEY)
 export const saveSeenWeek = (weekStart: string) => localStorage.setItem(SEEN_WEEK_KEY, weekStart)
+
+export const seenRules = () => localStorage.getItem(SEEN_RULES_KEY) !== null
+export const saveSeenRules = () => localStorage.setItem(SEEN_RULES_KEY, 'yes')
 
 async function makeRequest<T = Board>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response

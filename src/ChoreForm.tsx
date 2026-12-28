@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
-import { LIMITS, MAX_CHORE_POINTS, MAX_EVERY_DAYS, type Chore, type ChoreInput } from '../shared/chores'
+import { isWhole, LIMITS, MAX_CHORE_POINTS, MAX_EVERY_DAYS, type Chore, type ChoreInput } from '../shared/chores'
 import { weekday } from '../shared/dates'
-import { WEEKDAYS } from './describe'
+import { describeComeback, WEEKDAYS } from './describe'
 import { useSubmit } from './useSubmit'
 
 const POINT_CHOICES = [5, 10, 15, 20, 25]
@@ -78,18 +78,24 @@ export function ChoreForm({ chore, today, onSave, onDelete }: Props) {
       </fieldset>
 
       {repeat === 'days' && (
-        <label class="inline">
-          Days after it's done
-          <input
-            class="short"
-            type="number"
-            min={1}
-            max={MAX_EVERY_DAYS}
-            required
-            value={everyDays}
-            onInput={(e) => setEveryDays(e.currentTarget.valueAsNumber)}
-          />
-        </label>
+        <div>
+          <label class="inline">
+            Comes back after
+            <span class="days">
+              <input
+                class="short"
+                type="number"
+                min={1}
+                max={MAX_EVERY_DAYS}
+                required
+                value={everyDays}
+                onInput={(e) => setEveryDays(e.currentTarget.valueAsNumber)}
+              />
+              {everyDays === 1 ? 'day' : 'days'}
+            </span>
+          </label>
+          {isWhole(everyDays, 1, MAX_EVERY_DAYS) && <p class="hint">{describeComeback(everyDays, today)}</p>}
+        </div>
       )}
       {repeat === 'week' && (
         <label class="inline">
@@ -101,7 +107,7 @@ export function ChoreForm({ chore, today, onSave, onDelete }: Props) {
       )}
       {repeat !== 'week' && (
         <label class="inline">
-          On the board from
+          Ready to do on
           <input type="date" required value={dueDate} onInput={(e) => setDueDate(e.currentTarget.value)} />
         </label>
       )}

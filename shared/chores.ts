@@ -99,8 +99,11 @@ function readText(raw: unknown, label: string, maxLength: number) {
   return value
 }
 
+export const isWhole = (raw: unknown, min: number, max: number): raw is number =>
+  typeof raw === 'number' && Number.isInteger(raw) && raw >= min && raw <= max
+
 function readWhole(raw: unknown, label: string, min: number, max: number) {
-  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < min || raw > max) {
+  if (!isWhole(raw, min, max)) {
     throw new InvalidInput(`${label} must be a whole number from ${min} to ${max}.`)
   }
   return raw
