@@ -22,7 +22,7 @@ security fix in one repository applies to the other.
 
 An open page reloads itself when a new version is deployed, unless someone is
 using it (`src/autoUpdate.ts`, the same file as in the calendar). The bottom of the
-page shows the number of the **Deploy** run that built it.
+page shows the version in `package.json`.
 
 A change is announced over a WebSocket to every open board, which then loads the
 board again. Boards also load every 30 seconds in case a socket is cut off.
