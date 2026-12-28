@@ -12,6 +12,7 @@ import { watchChanges } from './liveUpdates'
 import { Login } from './Login'
 import { Note } from './Note'
 import { PersonPicker } from './PersonPicker'
+import { PinButton } from './PinButton'
 import { SortableNotes } from './SortableNotes'
 import { Standings } from './Standings'
 import { Suggestions } from './Suggestions'
@@ -136,17 +137,27 @@ export function App() {
     if (next) setJustDone(next.done[0])
   }
 
-  async function saveOrder(ids: string[]) {
+  async function savePinned(todoIds: string[]) {
     if (!board) return
+    // A claimed chore stays pinned, in case it is put back.
+    const claimed = board.chores.filter((chore) => chore.claimedBy !== null && chore.position !== null)
+    const ids = [...todoIds, ...claimed.map(({ id }) => id)]
     const position = (id: string) => (ids.includes(id) ? ids.indexOf(id) : null)
     setBoard({ ...board, chores: board.chores.map((chore) => ({ ...chore, position: position(chore.id) })) })
-    if (!(await change('order', () => api.saveOrder(ids)))) setBoard(board)
+    if (!(await change('pinned', () => api.savePinned(ids)))) setBoard(board)
   }
 
+  const pinned = todo.filter(({ position }) => position !== null).map(({ id }) => id)
+
+  const togglePin = (id: string) =>
+    void savePinned(pinned.includes(id) ? pinned.filter((other) => other !== id) : [...pinned, id])
+
+  /** Pins the chore and all above it, or the order by points would move them again. */
   function move(from: number, to: number) {
     const ids = todo.map(({ id }) => id)
     ids.splice(to, 0, ...ids.splice(from, 1))
-    void saveOrder(ids)
+    const pinnedCount = from < pinned.length ? pinned.length : pinned.length + 1
+    void savePinned(ids.slice(0, Math.max(to + 1, pinnedCount)))
   }
 
   async function saveChore(id: string | undefined, input: ChoreInput) {
@@ -198,14 +209,12 @@ export function App() {
                 detail={describeWait(chore, today)}
                 points={worth(chore, today)}
                 onEdit={edit(chore)}
+                pin={<PinButton title={chore.title} pinned={chore.position !== null} onToggle={() => togglePin(chore.id)} />}
               >
                 <button type="button" class="dark" disabled={busyId === chore.id} aria-label={`Claim ${chore.title}`} onClick={() => void change(chore.id, () => api.claim(chore.id, me.id))}>Claim</button>
               </Note>
             ))}
           </SortableNotes>
-          {todo.some(({ position }) => position !== null) && (
-            <button type="button" class="link" disabled={busyId !== null} onClick={() => void saveOrder([])}>Sort by points</button>
-          )}
           {board.suggestions.length > 0 && (
             <Suggestions
               suggestions={board.suggestions}

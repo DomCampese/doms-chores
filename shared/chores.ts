@@ -21,7 +21,7 @@ export interface Chore extends ChoreInput {
   dueDate: string
   claimedBy: number | null
   claimedDate: string | null
-  /** Set once someone has moved the chores. */
+  /** The place among the pinned chores, or null if it is not pinned. */
   position: number | null
 }
 
@@ -70,7 +70,7 @@ export const daysWaited = (chore: Pick<Chore, 'dueDate' | 'claimedDate'>, today:
 export const worth = (chore: Pick<Chore, 'points' | 'dueDate' | 'claimedDate'>, today: string) =>
   chore.points + daysWaited(chore, today) * POINTS_PER_DAY_WAITED
 
-/** Chores someone moved keep that order. The rest follow, worth the most first. */
+/** Pinned chores in their own order, then the rest, worth the most first. */
 export const inOrder = (chores: Chore[], today: string) =>
   chores.toSorted((a, b) => {
     if (a.position !== null && b.position !== null) return a.position - b.position
@@ -89,9 +89,9 @@ export class InvalidInput extends Error {}
 
 type Fields = Record<string, unknown>
 
-export function readOrder({ ids }: Fields) {
+export function readPinned({ ids }: Fields) {
   if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) {
-    throw new InvalidInput('The order must be a list of chores.')
+    throw new InvalidInput('The pinned chores must be a list.')
   }
   return ids
 }

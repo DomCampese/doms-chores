@@ -36,9 +36,9 @@ board again. Boards also load every 30 seconds in case a socket is cut off.
   a later day before that was removed wait under **Coming up**.
 - **Weeks start on Monday at midnight in New York.** Scores start from zero. The
   winner has a crown for the next week, and ties share it.
-- **To do is ordered by points until someone moves a chore.** Hold a chore to drag
-  it. The order is shared, and new chores go after the moved ones. **Sort by
-  points** goes back.
+- **To do shows pinned chores first, then the rest by points.** Tap a chore's pin,
+  or hold the chore to drag it. A dragged chore is pinned with all above it. Pins
+  are shared.
 - **Suggestions come from what the house did before** (`shared/suggestions.ts`). The
   usual gap between two times is the median of the last six. A chore done once is
   suggested after a week. Skipping hides it for the week, and for good after

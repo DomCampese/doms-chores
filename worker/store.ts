@@ -134,8 +134,8 @@ export async function updateChore(db: D1Database, id: string, { title, points }:
 export const deleteChore = (db: D1Database, id: string) =>
   db.prepare('DELETE FROM chores WHERE id = ?').bind(id).run()
 
-/** Chores that are not in the list go back to the order by points. */
-export const orderChores = (db: D1Database, ids: string[]) =>
+/** Pins these chores in this order and unpins the rest. */
+export const pinChores = (db: D1Database, ids: string[]) =>
   db
     .prepare('UPDATE chores SET position = (SELECT key FROM json_each(?) WHERE value = chores.id)')
     .bind(JSON.stringify(ids))

@@ -60,8 +60,7 @@ export const removePerson = (id: number) => makeRequest('DELETE', `people/${id}`
 export const saveGoal = (goal: Goal) => makeRequest('PUT', 'goal', goal)
 export const addChore = (chore: ChoreInput) => makeRequest('POST', 'chores', chore)
 export const saveChore = (id: string, chore: ChoreInput) => makeRequest('PUT', `chores/${id}`, chore)
-/** An empty list goes back to the order by points. */
-export const saveOrder = (ids: string[]) => makeRequest('PUT', 'chores/order', { ids })
+export const savePinned = (ids: string[]) => makeRequest('PUT', 'chores/pinned', { ids })
 export const deleteChore = (id: string) => makeRequest('DELETE', `chores/${id}`)
 export const claim = (id: string, personId: number) => makeRequest('PUT', `chores/${id}/claim`, { personId })
 export const putBack = (id: string) => makeRequest('DELETE', `chores/${id}/claim`)

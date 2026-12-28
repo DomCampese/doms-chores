@@ -19,7 +19,7 @@ it('starts the week on Monday', () => {
   expect(weekStart('2027-01-10')).toBe('2027-01-04')
 })
 
-it('puts moved chores first and orders the rest by points', () => {
+it('puts pinned chores first and orders the rest by points', () => {
   const make = (id: string, points: number, position: number | null) =>
     ({ ...chore, id, title: id, points, position, claimedBy: null })
   const chores = [make('low', 5, null), make('second', 50, 1), make('high', 20, null), make('first', 1, 0)]
