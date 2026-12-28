@@ -79,6 +79,19 @@ export const inOrder = (chores: Chore[], today: string) =>
     return worth(b, today) - worth(a, today)
   })
 
+/** The fewest chores to pin, from the top, for `wanted` to hold. `chores` is in the board's order. */
+export function idsToPin(wanted: Chore[], chores: Chore[], today: string) {
+  const ids = wanted.map(({ id }) => id)
+  const byPoints = inOrder(chores.map((chore) => ({ ...chore, position: null })), today).map(({ id }) => id)
+  const holds = (count: number) => {
+    const rest = byPoints.filter((id) => !ids.slice(0, count).includes(id))
+    return rest.every((id, i) => id === ids[count + i])
+  }
+  let count = 0
+  while (!holds(count)) count++
+  return ids.slice(0, count)
+}
+
 /** Everyone with the most points. Empty when nobody scored. */
 export function winners(scores: Score[]) {
   const best = Math.max(0, ...scores.map(({ points }) => points))

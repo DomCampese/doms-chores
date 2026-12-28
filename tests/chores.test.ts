@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { InvalidInput, inOrder, readChore, winners, worth } from '../shared/chores'
+import { InvalidInput, idsToPin, inOrder, readChore, winners, worth } from '../shared/chores'
 import { houseDate, weekStart } from '../shared/dates'
 import { describeWeekEnd } from '../src/describe'
 
@@ -24,6 +24,18 @@ it('puts pinned chores first and orders the rest by points', () => {
     ({ ...chore, id, title: id, points, position, claimedBy: null })
   const chores = [make('low', 5, null), make('second', 50, 1), make('high', 20, null), make('first', 1, 0)]
   expect(inOrder(chores, '2027-01-04').map(({ id }) => id)).toEqual(['first', 'second', 'high', 'low'])
+})
+
+it('pins only what an order needs, and nothing once it matches the points', () => {
+  const make = (id: string, points: number) => ({ ...chore, id, title: id, points, position: null, claimedBy: null })
+  const a = make('a', 30), b = make('b', 20), c = make('c', 10), d = make('d', 10)
+  const pin = (...order: (typeof a)[]) => idsToPin(order, [a, b, c, d].filter((one) => order.includes(one)), '2027-01-04')
+  expect(pin(c, a, b, d)).toEqual(['c'])
+  expect(pin(a, c, b, d)).toEqual(['a', 'c'])
+  expect(pin(b, c, a)).toEqual(['b', 'c'])
+  expect(pin(a, b, c, d)).toEqual([])
+  expect(pin(a, b, d, c)).toEqual(['a', 'b', 'd'])
+  expect(pin(a)).toEqual([])
 })
 
 it('says when the week ends', () => {

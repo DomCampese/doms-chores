@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
-import { daysWaited, inOrder, worth, type Board, type Chore, type ChoreInput, type Completion } from '../shared/chores'
+import { daysWaited, idsToPin, inOrder, worth, type Board, type Chore, type ChoreInput, type Completion } from '../shared/chores'
 import * as api from './api'
 import { BoardSkeleton } from './BoardSkeleton'
 import { ChoreForm } from './ChoreForm'
@@ -12,7 +12,6 @@ import { watchChanges } from './liveUpdates'
 import { Login } from './Login'
 import { Note } from './Note'
 import { PersonPicker } from './PersonPicker'
-import { PinButton } from './PinButton'
 import { SortableNotes } from './SortableNotes'
 import { Standings } from './Standings'
 import { Suggestions } from './Suggestions'
@@ -108,7 +107,8 @@ export function App() {
   const nameOf = (id: number | null) => board.people.find((person) => person.id === id)?.name ?? 'A past roommate'
   const doing = board.chores.filter((chore) => chore.claimedBy !== null)
   const free = board.chores.filter((chore) => chore.claimedBy === null)
-  const todo = inOrder(free.filter((chore) => chore.dueDate <= today), today)
+  const due = free.filter((chore) => chore.dueDate <= today)
+  const todo = inOrder(due, today)
   const later = free.filter((chore) => chore.dueDate > today)
   const isNew = board.chores.length + board.done.length + board.suggestions.length === 0
   const showResults = lastWeek.scores.length > 0 && (seenWeek ?? '') < lastWeek.weekStart
@@ -147,17 +147,10 @@ export function App() {
     if (!(await change('pinned', () => api.savePinned(ids)))) setBoard(board)
   }
 
-  const pinned = todo.filter(({ position }) => position !== null).map(({ id }) => id)
-
-  const togglePin = (id: string) =>
-    void savePinned(pinned.includes(id) ? pinned.filter((other) => other !== id) : [...pinned, id])
-
-  /** Pins the chore and all above it, or the order by points would move them again. */
   function move(from: number, to: number) {
-    const ids = todo.map(({ id }) => id)
-    ids.splice(to, 0, ...ids.splice(from, 1))
-    const pinnedCount = from < pinned.length ? pinned.length : pinned.length + 1
-    void savePinned(ids.slice(0, Math.max(to + 1, pinnedCount)))
+    const moved = [...todo]
+    moved.splice(to, 0, ...moved.splice(from, 1))
+    void savePinned(idsToPin(moved, due, today))
   }
 
   async function saveChore(id: string | undefined, input: ChoreInput) {
@@ -209,7 +202,6 @@ export function App() {
                 detail={describeWait(chore, today)}
                 points={worth(chore, today)}
                 onEdit={edit(chore)}
-                pin={<PinButton title={chore.title} pinned={chore.position !== null} onToggle={() => togglePin(chore.id)} />}
               >
                 <button type="button" class="dark" disabled={busyId === chore.id} aria-label={`Claim ${chore.title}`} onClick={() => void change(chore.id, () => api.claim(chore.id, me.id))}>Claim</button>
               </Note>
