@@ -6,6 +6,7 @@ import { ChoreForm } from './ChoreForm'
 import { Confetti } from './Confetti'
 import { describeDue, describeWait } from './describe'
 import { Dialog } from './Dialog'
+import { success, tick } from './haptic'
 import { House } from './House'
 import { Ideas } from './Ideas'
 import { watchChanges } from './liveUpdates'
@@ -180,7 +181,7 @@ export function App() {
 
       <nav aria-label="Columns">
         {columns.map(({ key, label, count }) => (
-          <button key={key} type="button" aria-pressed={column === key} onClick={() => setColumn(key)}>{label} {count}</button>
+          <button key={key} ref={tick} type="button" aria-pressed={column === key} onClick={() => setColumn(key)}>{label} {count}</button>
         ))}
       </nav>
 
@@ -206,7 +207,7 @@ export function App() {
                 points={worth(chore, today)}
                 onEdit={edit(chore)}
               >
-                <button type="button" class="dark" disabled={busyId === chore.id} aria-label={`Claim ${chore.title}`} onClick={() => void change(chore.id, () => api.claim(chore.id, me.id))}>Claim</button>
+                <button ref={tick} type="button" class="dark" disabled={busyId === chore.id} aria-label={`Claim ${chore.title}`} onClick={() => void change(chore.id, () => api.claim(chore.id, me.id))}>Claim</button>
               </Note>
             ))}
           </SortableNotes>
@@ -251,7 +252,7 @@ export function App() {
                   points={worth(chore, today)}
                   onEdit={edit(chore)}
                 >
-                  {mine && <button type="button" class="dark" disabled={busyId === chore.id} aria-label={`Finish ${chore.title}`} onClick={() => void finish(chore)}>Done</button>}
+                  {mine && <button ref={success} type="button" class="dark" disabled={busyId === chore.id} aria-label={`Finish ${chore.title}`} onClick={() => void finish(chore)}>Done</button>}
                   <button type="button" class="link" disabled={busyId === chore.id} aria-label={`Put back ${chore.title}`} onClick={() => void change(chore.id, () => api.putBack(chore.id))}>Put back</button>
                 </Note>
               )

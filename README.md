@@ -24,6 +24,10 @@ An open page reloads itself when a new version is deployed, unless someone is
 using it (`src/autoUpdate.ts`, the same file as in the calendar). The bottom of the
 page shows the version in `package.json`.
 
+Phones answer the main buttons with a tick (`src/haptic.ts`, the same file as in
+the calendar). On an iPhone this uses a side effect of Safari's switch, so an iOS update
+can stop it. The buttons work the same without it.
+
 A change is announced over a WebSocket to every open board, which then loads the
 board again. Boards also load every 30 seconds in case a socket is cut off.
 
