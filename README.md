@@ -32,6 +32,9 @@ page shows the number of the **Deploy** run that built it.
   a later day before that was removed wait under **Coming up**.
 - **Weeks start on Monday at midnight in New York.** Scores start from zero. The
   winner has a crown for the next week, and ties share it.
+- **To do is ordered by points until someone moves a chore.** Hold a chore to drag
+  it. The order is shared, and new chores go after the moved ones. **Sort by
+  points** goes back.
 - **The bar at the top is the race and the goal.** Each block is one person's
   points. Together they fill the goal.
 - **A new goal applies from this week on.** Past weeks keep the goal they had.

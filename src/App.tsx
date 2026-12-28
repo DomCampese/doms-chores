@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'preact/hooks'
-import { daysWaited, worth, type Board, type Chore, type ChoreInput, type Completion } from '../shared/chores'
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
+import { daysWaited, inOrder, worth, type Board, type Chore, type ChoreInput, type Completion } from '../shared/chores'
 import * as api from './api'
 import { BoardSkeleton } from './BoardSkeleton'
 import { ChoreForm } from './ChoreForm'
@@ -11,6 +11,7 @@ import { Ideas } from './Ideas'
 import { Login } from './Login'
 import { Note } from './Note'
 import { PersonPicker } from './PersonPicker'
+import { SortableNotes } from './SortableNotes'
 import { Standings } from './Standings'
 import { Version } from './Version'
 import { WeekResults } from './WeekResults'
@@ -34,6 +35,8 @@ export function App() {
   const [busyId, setBusyId] = useState<string | number | null>(null)
   const [justDone, setJustDone] = useState<Completion | null>(null)
   const [seenWeek, setSeenWeek] = useState(api.seenWeek)
+  /** A new board would move the notes under someone's finger. */
+  const isDragging = useRef(false)
   const closePanel = () => setPanel(null)
 
   const signOut = useCallback(() => {
@@ -53,7 +56,8 @@ export function App() {
 
   const refresh = useCallback(async () => {
     try {
-      setBoard(await api.loadBoard())
+      const next = await api.loadBoard()
+      if (!isDragging.current) setBoard(next)
       setError('')
     } catch (problem) {
       showError(problem)
@@ -98,9 +102,7 @@ export function App() {
   const nameOf = (id: number | null) => board.people.find((person) => person.id === id)?.name ?? 'A past roommate'
   const doing = board.chores.filter((chore) => chore.claimedBy !== null)
   const free = board.chores.filter((chore) => chore.claimedBy === null)
-  const todo = free
-    .filter((chore) => chore.dueDate <= today)
-    .sort((a, b) => worth(b, today) - worth(a, today))
+  const todo = inOrder(free.filter((chore) => chore.dueDate <= today), today)
   const later = free.filter((chore) => chore.dueDate > today)
   const showResults = lastWeek.scores.length > 0 && (seenWeek ?? '') < lastWeek.weekStart
 
@@ -126,6 +128,19 @@ export function App() {
   async function finish(chore: Chore) {
     const next = await change(chore.id, () => api.finish(chore.id))
     if (next) setJustDone(next.done[0])
+  }
+
+  async function saveOrder(ids: string[]) {
+    if (!board) return
+    const position = (id: string) => (ids.includes(id) ? ids.indexOf(id) : null)
+    setBoard({ ...board, chores: board.chores.map((chore) => ({ ...chore, position: position(chore.id) })) })
+    if (!(await change('order', () => api.saveOrder(ids)))) setBoard(board)
+  }
+
+  function move(from: number, to: number) {
+    const ids = todo.map(({ id }) => id)
+    ids.splice(to, 0, ...ids.splice(from, 1))
+    void saveOrder(ids)
   }
 
   async function saveChore(id: string | undefined, input: ChoreInput) {
@@ -168,7 +183,7 @@ export function App() {
             </div>
           )}
           {todo.length === 0 && board.chores.length + board.done.length > 0 && <p class="empty">Nothing to do right now.</p>}
-          <ul class="notes">
+          <SortableNotes onDragging={(dragging) => { isDragging.current = dragging }} onMove={move}>
             {todo.map((chore) => (
               <Note
                 key={chore.id}
@@ -181,7 +196,10 @@ export function App() {
                 <button type="button" class="dark" disabled={busyId === chore.id} aria-label={`Claim ${chore.title}`} onClick={() => void change(chore.id, () => api.claim(chore.id, me.id))}>Claim</button>
               </Note>
             ))}
-          </ul>
+          </SortableNotes>
+          {todo.some(({ position }) => position !== null) && (
+            <button type="button" class="link" disabled={busyId !== null} onClick={() => void saveOrder([])}>Sort by points</button>
+          )}
           {later.length > 0 && (
             <div class="later">
               <h3>Coming up</h3>

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { InvalidInput, readChore, winners, worth } from '../shared/chores'
+import { InvalidInput, inOrder, readChore, winners, worth } from '../shared/chores'
 import { houseDate, weekStart } from '../shared/dates'
 import { describeWeekEnd } from '../src/describe'
 
@@ -17,6 +17,13 @@ it('stops adding points once a chore is claimed', () => {
 it('starts the week on Monday', () => {
   expect(weekStart('2027-01-04')).toBe('2027-01-04')
   expect(weekStart('2027-01-10')).toBe('2027-01-04')
+})
+
+it('puts moved chores first and orders the rest by points', () => {
+  const make = (id: string, points: number, position: number | null) =>
+    ({ ...chore, id, title: id, points, position, claimedBy: null })
+  const chores = [make('low', 5, null), make('second', 50, 1), make('high', 20, null), make('first', 1, 0)]
+  expect(inOrder(chores, '2027-01-04').map(({ id }) => id)).toEqual(['first', 'second', 'high', 'low'])
 })
 
 it('says when the week ends', () => {

@@ -212,3 +212,13 @@ it('keeps the points a chore gained when it is edited', async () => {
   const { chores } = await change('PUT', `chores/${id}`, { title: 'All dishes', points: 20 })
   expect(chores).toMatchObject([{ title: 'All dishes', points: 20, dueDate: MONDAY }])
 })
+
+it('saves the order of the chores and goes back to the order by points', async () => {
+  const { id } = await setUp()
+  const { chores } = await change('POST', 'chores', { title: 'Mop', points: 20 })
+  const mop = chores.find(({ title }) => title === 'Mop')!.id
+  const positions = (board: Board) => Object.fromEntries(board.chores.map((c) => [c.title, c.position]))
+  expect(positions(await change('PUT', 'chores/order', { ids: [id, mop, 'deleted'] }))).toEqual({ Dishes: 0, Mop: 1 })
+  expect(positions(await change('PUT', 'chores/order', { ids: [] }))).toEqual({ Dishes: null, Mop: null })
+  expect((await makeRequest('PUT', 'chores/order', { body: { ids: 'x' } })).status).toBe(400)
+})

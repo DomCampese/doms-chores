@@ -10,6 +10,7 @@ import {
   readGoal,
   readIdea,
   readName,
+  readOrder,
   readPersonId,
 } from '../shared/chores'
 import { houseDate } from '../shared/dates'
@@ -104,6 +105,12 @@ app.put('/goal', async (c) => {
 
 app.post('/chores', async (c) => {
   await store.addChore(c.env.DB, readChore(await readBody(c)), today())
+  return sendBoard(c)
+})
+
+// Before /chores/:id, which would match it too.
+app.put('/chores/order', async (c) => {
+  await store.orderChores(c.env.DB, readOrder(await readBody(c)))
   return sendBoard(c)
 })
 

@@ -20,6 +20,8 @@ export interface Chore extends ChoreInput {
   dueDate: string
   claimedBy: number | null
   claimedDate: string | null
+  /** Set once someone has moved the chores. */
+  position: number | null
 }
 
 export interface Completion {
@@ -66,6 +68,15 @@ export const daysWaited = (chore: Pick<Chore, 'dueDate' | 'claimedDate'>, today:
 export const worth = (chore: Pick<Chore, 'points' | 'dueDate' | 'claimedDate'>, today: string) =>
   chore.points + daysWaited(chore, today) * POINTS_PER_DAY_WAITED
 
+/** Chores someone moved keep that order. The rest follow, worth the most first. */
+export const inOrder = (chores: Chore[], today: string) =>
+  chores.toSorted((a, b) => {
+    if (a.position !== null && b.position !== null) return a.position - b.position
+    if (a.position !== null) return -1
+    if (b.position !== null) return 1
+    return worth(b, today) - worth(a, today)
+  })
+
 /** Everyone with the most points. Empty when nobody scored. */
 export function winners(scores: Score[]) {
   const best = Math.max(0, ...scores.map(({ points }) => points))
@@ -75,6 +86,13 @@ export function winners(scores: Score[]) {
 export class InvalidInput extends Error {}
 
 type Fields = Record<string, unknown>
+
+export function readOrder({ ids }: Fields) {
+  if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) {
+    throw new InvalidInput('The order must be a list of chores.')
+  }
+  return ids
+}
 
 export function asFields(input: unknown): Fields {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {

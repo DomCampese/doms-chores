@@ -19,6 +19,7 @@ interface ChoreRow {
   due_date: string
   claimed_by: number | null
   claimed_date: string | null
+  position: number | null
 }
 
 const choreFrom = (row: ChoreRow): Chore => ({
@@ -28,6 +29,7 @@ const choreFrom = (row: ChoreRow): Chore => ({
   dueDate: row.due_date,
   claimedBy: row.claimed_by,
   claimedDate: row.claimed_date,
+  position: row.position,
 })
 
 const goalFor = (db: D1Database, week: string) =>
@@ -111,6 +113,13 @@ export async function updateChore(db: D1Database, id: string, { title, points }:
 
 export const deleteChore = (db: D1Database, id: string) =>
   db.prepare('DELETE FROM chores WHERE id = ?').bind(id).run()
+
+/** Chores that are not in the list go back to the order by points. */
+export const orderChores = (db: D1Database, ids: string[]) =>
+  db
+    .prepare('UPDATE chores SET position = (SELECT key FROM json_each(?) WHERE value = chores.id)')
+    .bind(JSON.stringify(ids))
+    .run()
 
 /** False if someone else has it, or it is not due yet. */
 export async function claimChore(db: D1Database, id: string, personId: number, today: string) {
