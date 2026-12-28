@@ -14,7 +14,8 @@ import {
   readPersonId,
 } from '../shared/chores'
 import { houseDate } from '../shared/dates'
-import { createToken, isPassword, signedIn, type AppEnv } from './auth'
+import { createToken, isPassword, isToken, signedIn, type AppEnv } from './auth'
+import { LIVE_PROTOCOL, theHouse } from './live'
 import { takeHit } from './rateLimit'
 import * as store from './store'
 
@@ -48,6 +49,16 @@ app.onError((error, c) => {
 })
 
 app.notFound((c) => c.json({ error: 'Not found.' }, 404))
+
+// Before the middleware, which cannot add headers to a WebSocket's answer.
+app.get('/live', async (c) => {
+  if (c.req.header('Upgrade') !== 'websocket') throw new HTTPException(426, { message: 'Expected a WebSocket.' })
+  const [protocol, token = ''] = (c.req.header('Sec-WebSocket-Protocol') ?? '').split(/, */)
+  if (protocol !== LIVE_PROTOCOL || !(await isToken(c.env, token))) {
+    throw new HTTPException(401, { message: 'Enter the password again.' })
+  }
+  return theHouse(c.env).fetch(c.req.raw)
+})
 
 app.use(
   cors({
@@ -84,6 +95,11 @@ app.post('/login', async (c) => {
 
 // Everything below needs the password. Every change answers with the new board or list of ideas.
 app.use(signedIn)
+
+app.use(async (c, next) => {
+  await next()
+  if (c.req.method !== 'GET' && c.res.ok) c.executionCtx.waitUntil(theHouse(c.env).announceChange())
+})
 
 app.get('/board', sendBoard)
 
@@ -165,4 +181,5 @@ app.delete('/ideas/:id{\\d+}', async (c) => {
   return sendIdeas(c)
 })
 
+export { House } from './live'
 export default app

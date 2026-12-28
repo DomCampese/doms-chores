@@ -26,9 +26,11 @@ export const isPassword = async (env: Env, password: string) =>
 export const createToken = (env: Env) =>
   sign({ exp: Math.floor(Date.now() / 1000) + SESSION_DAYS * 86_400 }, secretFor(env), ALGORITHM)
 
+export const isToken = async (env: Env, token: string) =>
+  (await verify(token, secretFor(env), ALGORITHM).catch(() => null)) !== null
+
 export const signedIn = createMiddleware<AppEnv>(async (c, next) => {
   const token = c.req.header('Authorization')?.replace(/^Bearer /, '') ?? ''
-  const valid = await verify(token, secretFor(c.env), ALGORITHM).catch(() => null)
-  if (!valid) throw new HTTPException(401, { message: 'Enter the password again.' })
+  if (!(await isToken(c.env, token))) throw new HTTPException(401, { message: 'Enter the password again.' })
   await next()
 })

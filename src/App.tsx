@@ -8,6 +8,7 @@ import { describeDue, describeWait } from './describe'
 import { Dialog } from './Dialog'
 import { House } from './House'
 import { Ideas } from './Ideas'
+import { watchChanges } from './liveUpdates'
 import { Login } from './Login'
 import { Note } from './Note'
 import { PersonPicker } from './PersonPicker'
@@ -70,9 +71,12 @@ export function App() {
     const refreshIfVisible = () => {
       if (document.visibilityState === 'visible') void refresh()
     }
+    const stopWatching = watchChanges(() => void refresh())
+    // In case the live updates are cut off, and for midnight.
     const timer = setInterval(refreshIfVisible, REFRESH_MS)
     document.addEventListener('visibilitychange', refreshIfVisible)
     return () => {
+      stopWatching()
       clearInterval(timer)
       document.removeEventListener('visibilitychange', refreshIfVisible)
     }

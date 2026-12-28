@@ -16,6 +16,12 @@
       "migrations_dir": "migrations"
     }
   ],
+  "durable_objects": {
+    "bindings": [{ "name": "HOUSE", "class_name": "House" }]
+  },
+  "exports": {
+    "House": { "type": "durable-object", "storage": "sqlite" }
+  },
   "observability": {
     "enabled": true,
     "traces": { "enabled": true }

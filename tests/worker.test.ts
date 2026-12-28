@@ -4,6 +4,7 @@ import type { D1Migration } from '@cloudflare/vitest-plugin'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Board, Idea } from '../shared/chores'
 import worker from '../worker/index'
+import { LIVE_PROTOCOL } from '../worker/live'
 
 const MONDAY = '2027-01-04'
 const TUESDAY = '2027-01-05'
@@ -221,4 +222,32 @@ it('saves the order of the chores and goes back to the order by points', async (
   expect(positions(await change('PUT', 'chores/order', { ids: [id, mop, 'deleted'] }))).toEqual({ Dishes: 0, Mop: 1 })
   expect(positions(await change('PUT', 'chores/order', { ids: [] }))).toEqual({ Dishes: null, Mop: null })
   expect((await makeRequest('PUT', 'chores/order', { body: { ids: 'x' } })).status).toBe(400)
+})
+
+async function openLive(protocols: string) {
+  const request = new Request<unknown, IncomingRequestCfProperties>('https://api.test/api/live', {
+    headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': protocols },
+  })
+  return worker.fetch(request, env, createExecutionContext())
+}
+
+it('tells open boards about a change, and not about a failed one', async () => {
+  const response = await openLive(`${LIVE_PROTOCOL}, ${token}`)
+  expect(response.status).toBe(101)
+  expect(response.headers.get('Sec-WebSocket-Protocol')).toBe(LIVE_PROTOCOL)
+  const socket = response.webSocket!
+  const messages: unknown[] = []
+  socket.addEventListener('message', ({ data }) => messages.push(data))
+  socket.accept()
+  await makeRequest('POST', 'chores', { body: { title: '' } })
+  await loadBoard()
+  await change('POST', 'people', { name: 'Dom' })
+  await vi.waitFor(() => expect(messages).toEqual(['changed']))
+  socket.close()
+})
+
+it('refuses live updates without a valid token', async () => {
+  expect((await openLive(LIVE_PROTOCOL)).status).toBe(401)
+  expect((await openLive(`${LIVE_PROTOCOL}, wrong`)).status).toBe(401)
+  expect((await makeRequest('GET', 'live')).status).toBe(426)
 })

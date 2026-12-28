@@ -9,6 +9,7 @@ add, edit, claim and finish chores.
 | Site (Vite, Preact) | GitHub Pages | `src/` |
 | API (Hono) | Cloudflare Worker | `worker/` |
 | Data | Cloudflare D1 | `migrations/` |
+| Live updates | Cloudflare Durable Object | `worker/live.ts` |
 
 `shared/` holds the scoring and validation rules both sides use. It
 imports no libraries, so it does not depend on this stack. All SQL is in
@@ -22,6 +23,9 @@ security fix in one repository applies to the other.
 An open page reloads itself when a new version is deployed, unless someone is
 using it (`src/autoUpdate.ts`, the same file as in the calendar). The bottom of the
 page shows the number of the **Deploy** run that built it.
+
+A change is announced over a WebSocket to every open board, which then loads the
+board again. Boards also load every 30 seconds in case a socket is cut off.
 
 ## Rules
 

@@ -43,6 +43,12 @@ async function makeRequest<T = Board>(method: string, path: string, body?: unkno
   return answer as T
 }
 
+export function openLiveSocket() {
+  const url = new URL(`${API_URL}/api/live`, location.href)
+  url.protocol = url.protocol.replace('http', 'ws')
+  return new WebSocket(url, ['doms-chores', localStorage.getItem(SESSION_KEY) ?? ''])
+}
+
 export async function logIn(password: string) {
   const { token } = await makeRequest<{ token: string }>('POST', 'login', { password })
   localStorage.setItem(SESSION_KEY, token)
