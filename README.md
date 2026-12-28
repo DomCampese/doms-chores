@@ -20,7 +20,8 @@ imports no libraries, so it does not depend on this stack. All SQL is in
 security fix in one repository applies to the other.
 
 An open page reloads itself when a new version is deployed, unless someone is
-using it (`src/autoUpdate.ts`, the same file as in the calendar).
+using it (`src/autoUpdate.ts`, the same file as in the calendar). The bottom of the
+page shows the number of the **Deploy** run that built it.
 
 ## Rules
 

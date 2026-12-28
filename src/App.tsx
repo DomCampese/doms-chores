@@ -12,6 +12,7 @@ import { Login } from './Login'
 import { Note } from './Note'
 import { PersonPicker } from './PersonPicker'
 import { Standings } from './Standings'
+import { Version } from './Version'
 import { WeekResults } from './WeekResults'
 
 type Column = 'todo' | 'doing' | 'done'
@@ -239,6 +240,7 @@ export function App() {
           </ul>
         </section>
       </main>
+      <Version />
 
       <div class="toast" role="status">
         {justDone && (

@@ -392,6 +392,12 @@ nav [aria-pressed='true'] {
   overflow-wrap: anywhere;
 }
 
+.version {
+  margin-top: 40px;
+  color: var(--ice);
+  font-size: 0.875rem;
+}
+
 .toast {
   position: fixed;
   z-index: 1;
