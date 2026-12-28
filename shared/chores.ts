@@ -4,6 +4,8 @@ import type { Suggestion } from './suggestions'
 export interface Person {
   id: number
   name: string
+  /** Days in a row with a finished chore, up to today or yesterday. */
+  streak: number
 }
 
 export interface Goal {

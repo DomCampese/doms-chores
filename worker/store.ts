@@ -39,12 +39,30 @@ const goalFor = (db: D1Database, week: string) =>
     .prepare('SELECT name, points FROM goals WHERE week_start <= ? ORDER BY week_start DESC LIMIT 1')
     .bind(week)
 
+/** Today is still open, so a run that ends yesterday counts. */
+const peopleWithStreaks = (db: D1Database, today: string) =>
+  db
+    .prepare(
+      `WITH RECURSIVE run (person_id, day, days) AS (
+         SELECT person_id, MAX(done_date), 1 FROM completions
+         WHERE done_date >= ? GROUP BY person_id
+         UNION ALL
+         SELECT person_id, date(day, '-1 day'), days + 1 FROM run
+         WHERE EXISTS (
+           SELECT 1 FROM completions AS c WHERE c.person_id = run.person_id AND c.done_date = date(day, '-1 day')
+         )
+       )
+       SELECT id, name, COALESCE((SELECT MAX(days) FROM run WHERE person_id = people.id), 0) AS streak
+       FROM people WHERE removed = 0 ORDER BY id`,
+    )
+    .bind(addDays(today, -1))
+
 export async function readBoard(db: D1Database, today: string): Promise<Board> {
   const week = weekStart(today)
   const lastWeek = addDays(week, -7)
   const historyStart = addDays(today, -HISTORY_DAYS)
   const [people, goal, choreRows, done, lastGoal, scores, history, skips] = await db.batch([
-    db.prepare('SELECT id, name FROM people WHERE removed = 0 ORDER BY id'),
+    peopleWithStreaks(db, today),
     goalFor(db, week),
     db.prepare('SELECT * FROM chores WHERE due_date IS NOT NULL ORDER BY due_date, title'),
     db

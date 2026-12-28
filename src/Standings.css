@@ -16,7 +16,7 @@
 
 .standings ol {
   display: flex;
-  height: 70px;
+  height: 88px;
   background: var(--deep);
 }
 
@@ -30,7 +30,7 @@
   transition: flex-grow 0.5s;
 }
 
-.standings li > span {
+.standings li > span:first-child {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -44,6 +44,7 @@
 }
 
 .standings li > b {
+  display: block;
   font: 400 1.4375rem/1.2 var(--display);
 }
 

@@ -119,6 +119,30 @@ it('scores once when a chore is finished twice at the same time', async () => {
   expect((await loadBoard()).done).toHaveLength(1)
 })
 
+it('counts the days in a row with a finished chore, until a day is missed', async () => {
+  const { dom } = await setUp()
+  const finishOne = async (title: string) => {
+    const { chores } = await change('POST', 'chores', { title, points: 5 })
+    const { id } = chores.find((chore) => chore.title === title)!
+    await change('PUT', `chores/${id}/claim`, { personId: dom })
+    return change('POST', `chores/${id}/finish`)
+  }
+  const streaks = ({ people }: Board) => people.map(({ streak }) => streak)
+  expect(streaks(await loadBoard())).toEqual([0, 0])
+  setDay('2027-01-09')
+  expect(streaks(await finishOne('Mop'))).toEqual([1, 0])
+  expect(streaks(await finishOne('Dust'))).toEqual([1, 0])
+  setDay('2027-01-10')
+  await finishOne('Trash')
+  setDay(NEXT_MONDAY)
+  expect(streaks(await loadBoard())).toEqual([2, 0])
+  const board = await finishOne('Bins')
+  expect(streaks(board)).toEqual([3, 0])
+  expect(streaks(await change('DELETE', `completions/${board.done[0].id}`))).toEqual([2, 0])
+  setDay('2027-01-12')
+  expect(streaks(await loadBoard())).toEqual([0, 0])
+})
+
 it('gives a chore back with its old due date when it is undone', async () => {
   const { dom, id } = await setUp()
   setDay(TUESDAY)
@@ -175,7 +199,7 @@ it('frees the chores of someone who leaves, and lets them come back', async () =
   const left = await change('DELETE', `people/${sam}`)
   expect(left.people.map(({ name }) => name)).toEqual(['Dom'])
   expect(left.chores[0].claimedBy).toBeNull()
-  expect((await change('POST', 'people', { name: 'sam' })).people).toContainEqual({ id: sam, name: 'Sam' })
+  expect((await change('POST', 'people', { name: 'sam' })).people).toMatchObject([{ name: 'Dom' }, { id: sam, name: 'Sam' }])
 })
 
 it('has room for six people', async () => {

@@ -1,0 +1,63 @@
+.streak {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.streak svg {
+  flex: none;
+  width: 14px;
+  height: 16.5px;
+  overflow: visible;
+}
+
+.streak path {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.streak:not(.lit) svg {
+  opacity: 0.35;
+}
+
+.streak .core {
+  fill: none;
+}
+
+.streak.lit svg {
+  transform-origin: 50% 100%;
+  animation: ignite 0.7s ease-out;
+}
+
+.streak.lit .flame {
+  fill: #ee4b1f;
+  animation: flicker 1.3s ease-in-out infinite alternate;
+}
+
+.streak.lit .core {
+  fill: #ffc83d;
+  animation: flicker 0.9s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes ignite {
+  from { transform: scale(0); }
+  45% { transform: scale(1.7, 2); }
+  70% { transform: scale(0.9, 0.85); }
+}
+
+@keyframes flicker {
+  0% { transform: scale(1) skewX(0); }
+  35% { transform: scale(0.95, 1.08) skewX(-4deg); }
+  70% { transform: scale(1.04, 0.94) skewX(3deg); }
+  100% { transform: scale(0.97, 1.05) skewX(-2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .streak.lit svg,
+  .streak.lit .flame,
+  .streak.lit .core {
+    animation: none;
+  }
+}

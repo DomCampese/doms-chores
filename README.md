@@ -34,6 +34,9 @@ board again. Boards also load every 30 seconds in case a socket is cut off.
 - **A chore can be done as soon as it is added, and happens once.** The `every_days` and `weekday` columns are left from
   repeating chores, which were removed. Nothing reads them. Chores that were given
   a later day before that was removed wait under **Coming up**.
+- **A streak is the days in a row someone finished a chore.** Any chore keeps it
+  going, and it carries over from week to week. The flame is out until they finish
+  one that day. A missed day starts it over.
 - **Weeks start on Monday at midnight in New York.** Scores start from zero. The
   winner has a crown for the next week, and ties share it.
 - **To do is ordered by points until someone drags a chore.** Hold a chore to drag
