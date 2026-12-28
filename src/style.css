@@ -167,12 +167,7 @@ button:disabled {
 }
 
 .standings .week-end {
-  margin: 2px 0 0;
-  align-items: center;
-}
-
-.week-end button {
-  flex: none;
+  margin: 8px 0 0;
 }
 
 .standings ol {
@@ -684,21 +679,6 @@ dialog h2 {
 
 .house .add-person {
   margin-top: 8px;
-}
-
-.rules ol {
-  display: grid;
-  margin-bottom: 20px;
-  gap: 18px;
-}
-
-.rules h3 {
-  margin-bottom: 4px;
-  font-size: 1.0625rem;
-}
-
-.rules .dark {
-  width: 100%;
 }
 
 .ideas textarea {

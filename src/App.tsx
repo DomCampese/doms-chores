@@ -10,12 +10,11 @@ import { IdeaButton, Ideas } from './Ideas'
 import { Login } from './Login'
 import { Note } from './Note'
 import { PersonPicker } from './PersonPicker'
-import { Rules } from './Rules'
 import { Standings } from './Standings'
 import { WeekResults } from './WeekResults'
 
 type Column = 'todo' | 'doing' | 'done'
-type Panel = { name: 'chore'; chore?: Chore } | { name: 'house' } | { name: 'rules' } | { name: 'ideas' }
+type Panel = { name: 'chore'; chore?: Chore } | { name: 'house' } | { name: 'ideas' }
 
 const REFRESH_MS = 30_000
 const OLD_DAYS = 3
@@ -33,7 +32,6 @@ export function App() {
   const [busyId, setBusyId] = useState<string | number | null>(null)
   const [justDone, setJustDone] = useState<Completion | null>(null)
   const [seenWeek, setSeenWeek] = useState(api.seenWeek)
-  const [seenRules, setSeenRules] = useState(api.seenRules)
   const closePanel = () => setPanel(null)
 
   const signOut = useCallback(() => {
@@ -100,9 +98,7 @@ export function App() {
     .filter((chore) => chore.dueDate <= today)
     .sort((a, b) => worth(b, today) - worth(a, today))
   const later = free.filter((chore) => chore.dueDate > today)
-  const showRules = !seenRules || panel?.name === 'rules'
-  // Two dialogs would stack, so the results wait until the rules are closed.
-  const showResults = !showRules && lastWeek.scores.length > 0 && (seenWeek ?? '') < lastWeek.weekStart
+  const showResults = lastWeek.scores.length > 0 && (seenWeek ?? '') < lastWeek.weekStart
 
   /** Null if it failed. After a conflict the board is out of date, so it loads again. */
   async function change(id: string | number, action: () => Promise<Board>) {
@@ -148,7 +144,7 @@ export function App() {
         <button type="button" class="plain" onClick={() => setPanel({ name: 'house' })}>House</button>
         <button type="button" onClick={() => setPanel({ name: 'chore' })}>Add chore</button>
       </header>
-      <Standings board={board} onShowRules={() => setPanel({ name: 'rules' })} />
+      <Standings board={board} />
 
       <nav aria-label="Columns">
         {columns.map(({ key, label, count }) => (
@@ -282,16 +278,6 @@ export function App() {
         </Dialog>
       )}
       {panel?.name === 'ideas' && <Ideas personId={me.id} onProblem={showError} onClose={closePanel} />}
-      {showRules && (
-        <Rules
-          goal={board.goal}
-          onClose={() => {
-            api.saveSeenRules()
-            setSeenRules(true)
-            closePanel()
-          }}
-        />
-      )}
       {showResults && (
         <WeekResults
           lastWeek={lastWeek}

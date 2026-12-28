@@ -21,9 +21,6 @@ security fix in one repository applies to the other.
 
 ## Rules
 
-`src/Rules.tsx` explains these in the app. It opens once on each device, and again
-from **How it works**. Update it when a rule changes.
-
 - **A chore gains 2 points for each day it waits.** The count stops when someone
   claims it, so holding on to a chore earns nothing.
 - **Repeats count from the day a chore was done.** A chore that is done late does
