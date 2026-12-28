@@ -2,6 +2,7 @@ import { winners, type Board } from '../shared/chores'
 import { Confetti } from './Confetti'
 import { joinNames } from './describe'
 import { Dialog } from './Dialog'
+import './WeekResults.css'
 
 export const Crown = ({ label }: { label?: string }) => (
   <svg class="crown" viewBox="0 0 20 16" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' })}>

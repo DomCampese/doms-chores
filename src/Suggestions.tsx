@@ -1,5 +1,6 @@
 import type { Suggestion } from '../shared/suggestions'
 import { describeHabit } from './describe'
+import './Suggestions.css'
 
 interface Props {
   suggestions: Suggestion[]

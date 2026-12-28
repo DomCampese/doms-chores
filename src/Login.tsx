@@ -1,6 +1,7 @@
 import { logIn } from './api'
 import { NotesArt } from './NotesArt'
 import { useSubmit } from './useSubmit'
+import './entry.css'
 
 export function Login({ onDone }: { onDone(): void }) {
   const { busy, error, run } = useSubmit()

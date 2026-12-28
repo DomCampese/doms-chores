@@ -1,0 +1,33 @@
+.entry {
+  display: flex;
+  min-height: 100dvh;
+  padding: 48px var(--side-right) 0 var(--side-left);
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.entry form {
+  width: min(460px, 100%);
+}
+
+.entry :focus-visible {
+  outline-color: var(--paper);
+}
+
+.entry .note:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: -8px;
+}
+
+.entry h1 {
+  margin-bottom: 12px;
+  font-size: clamp(3rem, 14vw, 5rem);
+  line-height: 0.95;
+}
+
+@media (min-width: 900px) {
+  .entry {
+    padding-top: 72px;
+  }
+}

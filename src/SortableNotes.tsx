@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef } from 'preact/hooks'
 import Sortable from 'sortablejs'
+import './Note.css'
+import './SortableNotes.css'
 
 const HOLD_MS = 250
 const ANIMATION_MS = 150

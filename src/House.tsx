@@ -3,6 +3,7 @@ import { LIMITS, MAX_GOAL_POINTS, MAX_PEOPLE, type Board, type Person } from '..
 import * as api from './api'
 import { AddPerson } from './PersonPicker'
 import { useSubmit } from './useSubmit'
+import './House.css'
 
 interface Props {
   board: Board

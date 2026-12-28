@@ -1,0 +1,60 @@
+.standings {
+  margin-top: 18px;
+}
+
+.standings p {
+  display: flex;
+  margin-bottom: 8px;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.standings .week-end {
+  margin: 2px 0 0;
+  align-items: center;
+}
+
+.standings ol {
+  display: flex;
+  height: 70px;
+  background: var(--deep);
+}
+
+.standings li {
+  flex: 0 1 56px;
+  padding: 9px 4px 0 9px;
+  overflow: hidden;
+  background: var(--look);
+  color: var(--ink);
+  line-height: 1.2;
+  transition: flex-grow 0.5s;
+}
+
+.standings li > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.standings .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standings li > b {
+  font: 400 1.4375rem/1.2 var(--display);
+}
+
+.standings .left {
+  flex-basis: 0;
+  padding: 0;
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .standings li {
+    transition: none;
+  }
+}

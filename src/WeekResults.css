@@ -1,0 +1,41 @@
+.crown {
+  width: 16px;
+  flex: none;
+  fill: currentColor;
+}
+
+.results {
+  background: var(--pink);
+}
+
+.results h2 {
+  font-size: 2.5rem;
+  line-height: 0.95;
+}
+
+.results > .crown {
+  display: block;
+  width: 150px;
+  margin: 12px auto 24px;
+}
+
+.results li {
+  display: flex;
+  padding: 10px 0;
+  align-items: baseline;
+  gap: 10px;
+  border-top: 2px solid var(--ink);
+}
+
+.results small {
+  margin-right: auto;
+  font-size: 0.875rem;
+}
+
+.results b {
+  font: 400 1.375rem/1 var(--display);
+}
+
+.results > p {
+  margin-block: 14px 20px;
+}

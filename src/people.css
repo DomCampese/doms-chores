@@ -1,0 +1,6 @@
+.person-0 { --look: var(--paper); --look-fold: #d5d8e4; }
+.person-1 { --look: var(--pink); --look-fold: #dd7f98; }
+.person-2 { --look: var(--sky); --look-fold: #62a5d8; }
+.person-3 { --look: #cdbcf7; --look-fold: #a890e4; }
+.person-4 { --look: #a5dcc6; --look-fold: #79bda2; }
+.person-5 { --look: #ffc9a3; --look-fold: #e8a274; }

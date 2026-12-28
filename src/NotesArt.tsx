@@ -1,3 +1,5 @@
+import './NotesArt.css'
+
 const SIZE = 100
 const GAP = 8
 const FOLD = 22

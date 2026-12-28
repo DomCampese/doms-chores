@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks'
+import './Confetti.css'
 
 const PIECES = 60
 const COLORS = ['#fafaf6', '#f3a3b7', '#8cc4ee', '#c6dcf6', '#131c46']

@@ -1,0 +1,84 @@
+.notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 8px;
+}
+
+.note {
+  position: relative;
+  display: flex;
+  min-height: 175px;
+  padding: 14px 12px 12px;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  background: var(--look);
+  color: var(--ink);
+  clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
+}
+
+.note::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--fold);
+  height: var(--fold);
+  background: var(--look-fold);
+  content: '';
+}
+
+.note.fresh { --look: var(--ice); --look-fold: #9dbfe6; }
+.note.waiting { --look: var(--sky); --look-fold: #62a5d8; }
+.note.old { --look: var(--pink); --look-fold: #dd7f98; }
+
+.note h3 {
+  padding-right: 20px;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  line-height: 1.15;
+}
+
+.note .title {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  text-align: left;
+}
+
+/* The whole note opens the chore, except its buttons. */
+.note .title::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.note .title:focus-visible {
+  outline-offset: 0;
+}
+
+.note p {
+  margin: 5px 0 8px;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+/* On top of the title's tap area. Taps beside the buttons go through to it. */
+.note-foot {
+  position: relative;
+  pointer-events: none;
+  display: flex;
+  margin-top: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+}
+
+.note-foot b {
+  margin-right: auto;
+  font: 400 2.5rem/44px var(--display);
+}
+
+.note-foot button {
+  pointer-events: auto;
+}

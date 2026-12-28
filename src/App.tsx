@@ -17,6 +17,9 @@ import { Standings } from './Standings'
 import { Suggestions } from './Suggestions'
 import { Version } from './Version'
 import { WeekResults } from './WeekResults'
+import './Note.css'
+import './entry.css'
+import './App.css'
 
 type Column = 'todo' | 'doing' | 'done'
 type Panel = { name: 'chore'; chore?: Chore } | { name: 'house' } | { name: 'ideas' }

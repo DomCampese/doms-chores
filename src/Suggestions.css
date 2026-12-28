@@ -1,0 +1,33 @@
+.suggestions {
+  margin-top: 32px;
+}
+
+.suggestions li {
+  display: flex;
+  padding: 8px 0;
+  align-items: center;
+  gap: 8px;
+  border-top: 2px solid #5f7ae0;
+}
+
+.suggestions li > span {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.suggestions small {
+  display: block;
+  color: var(--ice);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.suggestions button {
+  flex: none;
+}
+
+.suggestions h3 {
+  margin-bottom: 6px;
+  font-size: 1.125rem;
+}

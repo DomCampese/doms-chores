@@ -1,0 +1,33 @@
+.picker {
+  width: min(460px, 100%);
+}
+
+.picker ul {
+  display: grid;
+  margin: 28px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.picker .note {
+  width: 100%;
+  min-height: 130px;
+  justify-content: flex-end;
+  overflow-wrap: anywhere;
+  font: 400 1.375rem/1.1 var(--display);
+  text-align: left;
+}
+
+.picker .add-person {
+  margin-top: 24px;
+}
+
+.add-person {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.add-person .error {
+  grid-column: 1 / -1;
+}

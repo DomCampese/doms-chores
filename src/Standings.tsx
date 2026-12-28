@@ -2,6 +2,8 @@ import { winners, type Board } from '../shared/chores'
 import { describeWeekEnd } from './describe'
 import { IdeaButton } from './Ideas'
 import { Crown } from './WeekResults'
+import './people.css'
+import './Standings.css'
 
 const pointsOf = (board: Board, personId: number) =>
   board.done.filter((c) => c.personId === personId).reduce((sum, { points }) => sum + points, 0)

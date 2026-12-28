@@ -1,0 +1,6 @@
+.notes-art {
+  width: min(100%, 560px);
+  max-height: 50dvh;
+  margin-bottom: 24px;
+  align-self: flex-end;
+}

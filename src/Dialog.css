@@ -1,0 +1,53 @@
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog {
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  width: min(480px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+  max-height: calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom));
+  padding: 0 20px 20px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 0;
+  background: var(--ice);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(19 28 70 / 0.7);
+}
+
+dialog > header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  padding-block: 16px 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  background: inherit;
+}
+
+dialog h2 {
+  padding-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  display: grid;
+  width: 44px;
+  padding: 0;
+  flex: none;
+  place-items: center;
+  border: 0;
+}
+
+.close svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}

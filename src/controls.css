@@ -1,0 +1,126 @@
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dark {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.dark:focus-visible {
+  outline-color: var(--ink);
+}
+
+.light {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.light:focus-visible {
+  outline-color: var(--paper);
+}
+
+.danger {
+  border-color: #b3233f;
+  background: #b3233f;
+  color: #fff;
+}
+
+.link {
+  padding: 0 4px;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.error {
+  padding: 10px 12px;
+  background: var(--pink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+form {
+  display: grid;
+  gap: 16px;
+}
+
+form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+}
+
+form .inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+input,
+textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 11px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+form .inline input {
+  width: auto;
+}
+
+form .short,
+form .inline .short {
+  width: 84px;
+}
+
+fieldset {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 4px;
+  font-weight: 700;
+}
+
+fieldset [aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

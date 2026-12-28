@@ -1,3 +1,7 @@
+import './Note.css'
+import './Standings.css'
+import './BoardSkeleton.css'
+
 const COLUMNS = [
   { name: 'todo', label: 'To do', notes: 4 },
   { name: 'doing', label: 'Doing', notes: 1 },

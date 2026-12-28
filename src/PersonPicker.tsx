@@ -1,6 +1,10 @@
 import { LIMITS, MAX_PEOPLE, type Board, type Person } from '../shared/chores'
 import * as api from './api'
 import { useSubmit } from './useSubmit'
+import './Note.css'
+import './entry.css'
+import './people.css'
+import './PersonPicker.css'
 
 interface Props {
   people: Person[]

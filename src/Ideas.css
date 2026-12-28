@@ -1,0 +1,49 @@
+.bulb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bulb svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ideas textarea {
+  resize: vertical;
+}
+
+.ideas small {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ideas > p {
+  margin-top: 20px;
+}
+
+.ideas ul {
+  margin-top: 20px;
+}
+
+.ideas li {
+  display: flex;
+  padding: 12px 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 2px solid var(--ink);
+}
+
+.ideas li p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ideas li button {
+  flex: none;
+}

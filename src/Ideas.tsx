@@ -4,6 +4,7 @@ import { formatDate } from '../shared/dates'
 import * as api from './api'
 import { Dialog } from './Dialog'
 import { useSubmit } from './useSubmit'
+import './Ideas.css'
 
 export const IdeaButton = ({ onClick }: { onClick(): void }) => (
   <button type="button" class="link bulb" onClick={onClick}>

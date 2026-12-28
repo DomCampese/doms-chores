@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact'
+import './Note.css'
 
 interface Props {
   look: 'fresh' | 'waiting' | 'old'
