@@ -51,7 +51,6 @@ ol {
 
 button,
 input,
-select,
 textarea {
   font: inherit;
   color: inherit;
@@ -360,7 +359,7 @@ nav [aria-pressed='true'] {
   padding: 10px 0;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 0 12px;
+  gap: 12px;
   border: 0;
   border-top: 2px solid #5f7ae0;
   border-radius: 0;
@@ -369,17 +368,6 @@ nav [aria-pressed='true'] {
 
 .later span {
   overflow-wrap: anywhere;
-}
-
-.later small {
-  grid-row: 2;
-  color: var(--ice);
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.later b {
-  grid-area: 1 / 2 / 3 / 3;
 }
 
 .bulb {
@@ -532,7 +520,6 @@ form .inline {
 }
 
 input,
-select,
 textarea {
   width: 100%;
   min-height: 46px;
@@ -544,19 +531,8 @@ textarea {
   font-weight: 500;
 }
 
-form .inline :is(input, select) {
+form .inline input {
   width: auto;
-}
-
-.days {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hint {
-  margin-top: 4px;
-  font-size: 0.875rem;
 }
 
 form .short,

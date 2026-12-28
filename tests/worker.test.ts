@@ -55,7 +55,7 @@ async function change(method: string, path: string, body?: unknown) {
 
 const loadBoard = () => change('GET', 'board')
 
-const dishes = { title: 'Dishes', points: 10, everyDays: 2, dueDate: MONDAY }
+const dishes = { title: 'Dishes', points: 10, dueDate: MONDAY }
 
 /** Adds Dom, Sam and one chore. */
 async function setUp(chore: object = dishes) {
@@ -86,13 +86,13 @@ it('blocks an address after ten wrong passwords', async () => {
   expect((await guess('test-house')).status).toBe(429)
 })
 
-it('scores a chore with the days it waited and brings it back later', async () => {
+it('scores a chore with the days it waited and takes it off the board', async () => {
   const { dom, id } = await setUp()
   setDay(THURSDAY)
   await change('PUT', `chores/${id}/claim`, { personId: dom })
   const board = await change('POST', `chores/${id}/finish`)
   expect(board.done).toMatchObject([{ title: 'Dishes', personId: dom, points: 16, doneDate: THURSDAY }])
-  expect(board.chores).toMatchObject([{ id, dueDate: '2027-01-09', claimedBy: null, claimedDate: null }])
+  expect(board.chores).toEqual([])
 })
 
 it('lets only the first person claim a chore', async () => {
@@ -118,7 +118,7 @@ it('scores once when a chore is finished twice at the same time', async () => {
 })
 
 it('gives a chore back with its old due date when it is undone', async () => {
-  const { dom, id } = await setUp({ ...dishes, everyDays: null })
+  const { dom, id } = await setUp()
   setDay(TUESDAY)
   await change('PUT', `chores/${id}/claim`, { personId: dom })
   const finished = await change('POST', `chores/${id}/finish`)
@@ -129,10 +129,12 @@ it('gives a chore back with its old due date when it is undone', async () => {
 })
 
 it('only takes the points back when someone has claimed the chore again', async () => {
-  const { dom, sam, id } = await setUp({ ...dishes, everyDays: 1 })
+  const { dom, sam, id } = await setUp()
   await change('PUT', `chores/${id}/claim`, { personId: dom })
   const { done } = await change('POST', `chores/${id}/finish`)
   setDay(TUESDAY)
+  // Chores that repeated before repeats were removed can be back on the board already.
+  await env.DB.prepare('UPDATE chores SET due_date = ? WHERE id = ?').bind(TUESDAY, id).run()
   await change('PUT', `chores/${id}/claim`, { personId: sam })
   const undone = await change('DELETE', `completions/${done[0].id}`)
   expect(undone.done).toEqual([])

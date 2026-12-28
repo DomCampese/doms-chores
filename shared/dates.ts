@@ -37,6 +37,3 @@ export const houseDate = (now: Date) =>
 
 /** The Monday on or before the date. */
 export const weekStart = (date: string) => addDays(date, -((weekday(date) + 6) % 7))
-
-/** The given day of the week, on or after the date. */
-export const onOrAfter = (date: string, day: number) => addDays(date, (day - weekday(date) + 7) % 7)

@@ -1,6 +1,5 @@
 import {
   MAX_PEOPLE,
-  nextDue,
   worth,
   type Board,
   type Chore,
@@ -17,8 +16,6 @@ interface ChoreRow {
   id: string
   title: string
   points: number
-  every_days: number | null
-  weekday: number | null
   due_date: string
   claimed_by: number | null
   claimed_date: string | null
@@ -28,8 +25,6 @@ const choreFrom = (row: ChoreRow): Chore => ({
   id: row.id,
   title: row.title,
   points: row.points,
-  everyDays: row.every_days,
-  weekday: row.weekday,
   dueDate: row.due_date,
   claimedBy: row.claimed_by,
   claimedDate: row.claimed_date,
@@ -96,12 +91,12 @@ export const setGoal = (db: D1Database, today: string, { name, points }: Goal) =
     .bind(weekStart(today), name, points)
     .run()
 
-const inputValues = (c: ChoreInput) => [c.title, c.points, c.everyDays, c.weekday, c.dueDate]
+const inputValues = (c: ChoreInput) => [c.title, c.points, c.dueDate]
 
 export const addChore = (db: D1Database, chore: ChoreInput) =>
   db
     .prepare(
-      'INSERT INTO chores (id, title, points, every_days, weekday, due_date) VALUES (?, ?, ?, ?, ?, ?)',
+      'INSERT INTO chores (id, title, points, due_date) VALUES (?, ?, ?, ?)',
     )
     .bind(crypto.randomUUID(), ...inputValues(chore))
     .run()
@@ -109,7 +104,7 @@ export const addChore = (db: D1Database, chore: ChoreInput) =>
 export async function updateChore(db: D1Database, id: string, chore: ChoreInput) {
   const { meta } = await db
     .prepare(
-      `UPDATE chores SET (title, points, every_days, weekday, due_date) = (?, ?, ?, ?, ?)
+      `UPDATE chores SET (title, points, due_date) = (?, ?, ?)
        WHERE id = ? AND due_date IS NOT NULL`,
     )
     .bind(...inputValues(chore), id)
@@ -155,10 +150,10 @@ export async function finishChore(db: D1Database, id: string, today: string) {
       .bind(worth(chore, today), today, id, chore.claimedBy, chore.dueDate),
     db
       .prepare(
-        `UPDATE chores SET due_date = ?, claimed_by = NULL, claimed_date = NULL
+        `UPDATE chores SET due_date = NULL, claimed_by = NULL, claimed_date = NULL
          WHERE id = ? AND claimed_by = ? AND due_date = ?`,
       )
-      .bind(nextDue(chore, today), id, chore.claimedBy, chore.dueDate),
+      .bind(id, chore.claimedBy, chore.dueDate),
   ])
   return added.meta.changes > 0
 }

@@ -1,4 +1,4 @@
-import { addDays, daysBetween, isDate, onOrAfter } from './dates'
+import { daysBetween, isDate } from './dates'
 
 export interface Person {
   id: number
@@ -10,14 +10,7 @@ export interface Goal {
   points: number
 }
 
-/** At most one of these is set. With neither, the chore happens once. */
-export interface Repeat {
-  everyDays: number | null
-  /** 0 is Sunday. */
-  weekday: number | null
-}
-
-export interface ChoreInput extends Repeat {
+export interface ChoreInput {
   title: string
   points: number
   dueDate: string
@@ -64,7 +57,6 @@ export const LIMITS = { name: 12, title: 50, goal: 30, idea: 1000 }
 export const MAX_PEOPLE = 6
 export const MAX_CHORE_POINTS = 100
 export const MAX_GOAL_POINTS = 5000
-export const MAX_EVERY_DAYS = 365
 export const POINTS_PER_DAY_WAITED = 2
 
 /** Claiming a chore stops the count, so holding on to it earns nothing. */
@@ -73,13 +65,6 @@ export const daysWaited = (chore: Pick<Chore, 'dueDate' | 'claimedDate'>, today:
 
 export const worth = (chore: Pick<Chore, 'points' | 'dueDate' | 'claimedDate'>, today: string) =>
   chore.points + daysWaited(chore, today) * POINTS_PER_DAY_WAITED
-
-/** Counted from the day it was done, so a late chore does not come back at once. */
-export function nextDue({ everyDays, weekday }: Repeat, doneDate: string) {
-  if (everyDays !== null) return addDays(doneDate, everyDays)
-  if (weekday !== null) return onOrAfter(addDays(doneDate, 1), weekday)
-  return null
-}
 
 /** Everyone with the most points. Empty when nobody scored. */
 export function winners(scores: Score[]) {
@@ -108,11 +93,8 @@ function readText(raw: unknown, label: string, maxLength: number, clean = oneLin
   return value
 }
 
-export const isWhole = (raw: unknown, min: number, max: number): raw is number =>
-  typeof raw === 'number' && Number.isInteger(raw) && raw >= min && raw <= max
-
 function readWhole(raw: unknown, label: string, min: number, max: number) {
-  if (!isWhole(raw, min, max)) {
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < min || raw > max) {
     throw new InvalidInput(`${label} must be a whole number from ${min} to ${max}.`)
   }
   return raw
@@ -133,18 +115,10 @@ export const readGoal = (input: Fields): Goal => ({
 })
 
 export function readChore(input: Fields): ChoreInput {
-  const everyDays = input.everyDays ?? null
-  const weekday = input.weekday ?? null
-  if (everyDays !== null && weekday !== null) throw new InvalidInput('Pick one way to repeat.')
   if (!isDate(input.dueDate)) throw new InvalidInput('Pick a day.')
-  const repeat = {
-    everyDays: everyDays === null ? null : readWhole(everyDays, 'The number of days', 1, MAX_EVERY_DAYS),
-    weekday: weekday === null ? null : readWhole(weekday, 'The day of the week', 0, 6),
-  }
   return {
-    ...repeat,
     title: readText(input.title, 'The chore', LIMITS.title),
     points: readWhole(input.points, 'The points', 1, MAX_CHORE_POINTS),
-    dueDate: repeat.weekday === null ? input.dueDate : onOrAfter(input.dueDate, repeat.weekday),
+    dueDate: input.dueDate,
   }
 }

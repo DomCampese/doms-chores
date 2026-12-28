@@ -3,7 +3,7 @@ import { daysWaited, worth, type Board, type Chore, type ChoreInput, type Comple
 import * as api from './api'
 import { ChoreForm } from './ChoreForm'
 import { Confetti } from './Confetti'
-import { describeDue, describeRepeat, describeWait } from './describe'
+import { describeDue, describeWait } from './describe'
 import { Dialog } from './Dialog'
 import { House } from './House'
 import { IdeaButton, Ideas } from './Ideas'
@@ -186,7 +186,6 @@ export function App() {
                   <li key={chore.id}>
                     <button type="button" onClick={edit(chore)}>
                       <span>{chore.title}</span>
-                      <small>{describeRepeat(chore)}</small>
                       <b>{describeDue(chore.dueDate, today)}</b>
                     </button>
                   </li>
