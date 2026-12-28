@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'preact/hooks'
 import { daysWaited, worth, type Board, type Chore, type ChoreInput, type Completion } from '../shared/chores'
 import * as api from './api'
+import { BoardSkeleton } from './BoardSkeleton'
 import { ChoreForm } from './ChoreForm'
 import { Confetti } from './Confetti'
 import { describeDue, describeWait } from './describe'
@@ -74,6 +75,8 @@ export function App() {
 
   if (!signedIn) return <Login onDone={() => setSignedIn(true)} />
   if (!board) {
+    // Without a saved person, the next page asks for a name and is not the board.
+    if (personId && !error) return <BoardSkeleton />
     return (
       <main class="entry">
         {error

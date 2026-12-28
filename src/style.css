@@ -425,6 +425,43 @@ nav [aria-pressed='true'] {
   pointer-events: none;
 }
 
+/* The board while it loads */
+
+.skeleton .note,
+.skeleton .standings ol,
+.skeleton i {
+  background: var(--deep);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+.skeleton .note::after {
+  content: none;
+}
+
+.skeleton i {
+  display: block;
+  width: 96px;
+  height: 14px;
+  margin-block: 4.2px;
+  border-radius: 4px;
+}
+
+.skeleton .week-end {
+  min-height: 44px;
+}
+
+.skeleton nav i {
+  width: 56px;
+}
+
+.skeleton :disabled {
+  opacity: 1;
+}
+
+@keyframes pulse {
+  from { opacity: 0.5; }
+}
+
 /* Password and name */
 
 .entry {
@@ -753,6 +790,10 @@ dialog h2 {
 @media (prefers-reduced-motion: reduce) {
   .standings li {
     transition: none;
+  }
+
+  .skeleton * {
+    animation: none;
   }
 }
 
