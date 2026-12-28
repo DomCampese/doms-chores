@@ -1,0 +1,180 @@
+import { applyD1Migrations, createExecutionContext, reset, waitOnExecutionContext } from 'cloudflare:test'
+import { env } from 'cloudflare:workers'
+import type { D1Migration } from '@cloudflare/vitest-plugin'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Board } from '../shared/chores'
+import worker from '../worker/index'
+
+const MONDAY = '2027-01-04'
+const TUESDAY = '2027-01-05'
+const THURSDAY = '2027-01-07'
+const NEXT_MONDAY = '2027-01-11'
+
+let token = ''
+
+const setDay = (date: string) => vi.setSystemTime(new Date(`${date}T17:00:00Z`))
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  setDay(MONDAY)
+  const { TEST_MIGRATIONS } = env as unknown as { TEST_MIGRATIONS: D1Migration[] }
+  await applyD1Migrations(env.DB, TEST_MIGRATIONS)
+  token = await logIn()
+})
+
+afterEach(async () => {
+  vi.useRealTimers()
+  await reset()
+})
+
+async function makeRequest(method: string, path: string, options: { token?: string; body?: unknown; env?: Env } = {}) {
+  const ctx = createExecutionContext()
+  const response = await worker.fetch(
+    new Request<unknown, IncomingRequestCfProperties>(`https://api.test/api/${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${options.token ?? token}`, 'CF-Connecting-IP': '192.0.2.1' },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    }),
+    options.env ?? env,
+    ctx,
+  )
+  await waitOnExecutionContext(ctx)
+  return response
+}
+
+async function logIn() {
+  const response = await makeRequest('POST', 'login', { body: { password: 'test-house' } })
+  return (await response.json<{ token: string }>()).token
+}
+
+async function change(method: string, path: string, body?: unknown) {
+  const response = await makeRequest(method, path, { body })
+  expect(response.status).toBe(200)
+  return response.json<Board>()
+}
+
+const loadBoard = () => change('GET', 'board')
+
+const dishes = { title: 'Dishes', points: 10, everyDays: 2, dueDate: MONDAY }
+
+/** Adds Dom, Sam and one chore. */
+async function setUp(chore: object = dishes) {
+  await change('POST', 'people', { name: 'Dom' })
+  const { people } = await change('POST', 'people', { name: 'Sam' })
+  const { chores } = await change('POST', 'chores', chore)
+  return { dom: people[0].id, sam: people[1].id, id: chores[0].id }
+}
+
+it('refuses requests without a valid token', async () => {
+  expect((await makeRequest('GET', 'board', { token: '' })).status).toBe(401)
+  const [header, payload, signature] = token.split('.')
+  const later = btoa(JSON.stringify({ exp: 9_999_999_999 })).replace(/=+$/, '')
+  expect((await makeRequest('GET', 'board', { token: `${header}.${later}.${signature}` })).status).toBe(401)
+  const none = btoa(JSON.stringify({ alg: 'none', typ: 'JWT' })).replace(/=+$/, '')
+  expect((await makeRequest('GET', 'board', { token: `${none}.${payload}.` })).status).toBe(401)
+})
+
+it('ends sessions when the password or the secret changes', async () => {
+  for (const changed of [{ HOUSE_PASSWORD: 'new' }, { JWT_SECRET: 'new' }]) {
+    expect((await makeRequest('GET', 'board', { env: { ...env, ...changed } })).status).toBe(401)
+  }
+})
+
+it('blocks an address after ten wrong passwords', async () => {
+  const guess = (password: string) => makeRequest('POST', 'login', { body: { password } })
+  for (let i = 0; i < 10; i++) expect((await guess('wrong')).status).toBe(401)
+  expect((await guess('test-house')).status).toBe(429)
+})
+
+it('scores a chore with the days it waited and brings it back later', async () => {
+  const { dom, id } = await setUp()
+  setDay(THURSDAY)
+  await change('PUT', `chores/${id}/claim`, { personId: dom })
+  const board = await change('POST', `chores/${id}/finish`)
+  expect(board.done).toMatchObject([{ title: 'Dishes', personId: dom, points: 16, doneDate: THURSDAY }])
+  expect(board.chores).toMatchObject([{ id, dueDate: '2027-01-09', claimedBy: null, claimedDate: null }])
+})
+
+it('lets only the first person claim a chore', async () => {
+  const { dom, sam, id } = await setUp()
+  await change('PUT', `chores/${id}/claim`, { personId: dom })
+  expect((await makeRequest('PUT', `chores/${id}/claim`, { body: { personId: sam } })).status).toBe(409)
+  expect((await loadBoard()).chores[0].claimedBy).toBe(dom)
+})
+
+it('does not let anyone claim a chore before it is due, or as someone unknown', async () => {
+  const { dom, id } = await setUp({ ...dishes, dueDate: TUESDAY })
+  expect((await makeRequest('PUT', `chores/${id}/claim`, { body: { personId: dom } })).status).toBe(409)
+  setDay(TUESDAY)
+  expect((await makeRequest('PUT', `chores/${id}/claim`, { body: { personId: 99 } })).status).toBe(409)
+})
+
+it('scores once when a chore is finished twice at the same time', async () => {
+  const { dom, id } = await setUp()
+  await change('PUT', `chores/${id}/claim`, { personId: dom })
+  const answers = await Promise.all([1, 2].map(() => makeRequest('POST', `chores/${id}/finish`)))
+  expect(answers.map(({ status }) => status).sort()).toEqual([200, 409])
+  expect((await loadBoard()).done).toHaveLength(1)
+})
+
+it('gives a chore back with its old due date when it is undone', async () => {
+  const { dom, id } = await setUp({ ...dishes, everyDays: null })
+  setDay(TUESDAY)
+  await change('PUT', `chores/${id}/claim`, { personId: dom })
+  const finished = await change('POST', `chores/${id}/finish`)
+  expect(finished.chores).toEqual([])
+  const undone = await change('DELETE', `completions/${finished.done[0].id}`)
+  expect(undone.done).toEqual([])
+  expect(undone.chores).toMatchObject([{ id, dueDate: MONDAY, claimedBy: dom, claimedDate: TUESDAY }])
+})
+
+it('only takes the points back when someone has claimed the chore again', async () => {
+  const { dom, sam, id } = await setUp({ ...dishes, everyDays: 1 })
+  await change('PUT', `chores/${id}/claim`, { personId: dom })
+  const { done } = await change('POST', `chores/${id}/finish`)
+  setDay(TUESDAY)
+  await change('PUT', `chores/${id}/claim`, { personId: sam })
+  const undone = await change('DELETE', `completions/${done[0].id}`)
+  expect(undone.done).toEqual([])
+  expect(undone.chores).toMatchObject([{ claimedBy: sam, dueDate: TUESDAY }])
+})
+
+it('starts a new week on Monday and keeps last week’s scores and goal', async () => {
+  const { dom, id } = await setUp()
+  await change('PUT', 'goal', { name: 'Pizza', points: 10 })
+  await change('PUT', `chores/${id}/claim`, { personId: dom })
+  const { done } = await change('POST', `chores/${id}/finish`)
+  setDay(NEXT_MONDAY)
+  const board = await change('PUT', 'goal', { name: 'Sushi', points: 500 })
+  expect(board.done).toEqual([])
+  expect(board.goal).toEqual({ name: 'Sushi', points: 500 })
+  expect(board.lastWeek).toEqual({
+    weekStart: MONDAY,
+    goal: { name: 'Pizza', points: 10 },
+    scores: [{ name: 'Dom', points: 10, chores: 1 }],
+  })
+  expect((await makeRequest('DELETE', `completions/${done[0].id}`)).status).toBe(409)
+})
+
+it('keeps the points of a chore that is deleted', async () => {
+  const { dom, id } = await setUp()
+  await change('PUT', `chores/${id}/claim`, { personId: dom })
+  await change('POST', `chores/${id}/finish`)
+  const board = await change('DELETE', `chores/${id}`)
+  expect(board.chores).toEqual([])
+  expect(board.done).toHaveLength(1)
+})
+
+it('frees the chores of someone who leaves, and lets them come back', async () => {
+  const { sam, id } = await setUp()
+  await change('PUT', `chores/${id}/claim`, { personId: sam })
+  const left = await change('DELETE', `people/${sam}`)
+  expect(left.people.map(({ name }) => name)).toEqual(['Dom'])
+  expect(left.chores[0].claimedBy).toBeNull()
+  expect((await change('POST', 'people', { name: 'sam' })).people).toContainEqual({ id: sam, name: 'Sam' })
+})
+
+it('has room for six people', async () => {
+  for (const name of ['A', 'B', 'C', 'D', 'E', 'F']) await change('POST', 'people', { name })
+  expect((await makeRequest('POST', 'people', { body: { name: 'G' } })).status).toBe(409)
+})

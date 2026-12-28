@@ -1,0 +1,140 @@
+import { Hono, type Context } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
+import { cors } from 'hono/cors'
+import { HTTPException } from 'hono/http-exception'
+import {
+  asFields,
+  InvalidInput,
+  MAX_PEOPLE,
+  readChore,
+  readGoal,
+  readName,
+  readPersonId,
+} from '../shared/chores'
+import { houseDate } from '../shared/dates'
+import { createToken, isPassword, signedIn, type AppEnv } from './auth'
+import { takeHit } from './rateLimit'
+import * as store from './store'
+
+const MAX_BODY_BYTES = 16_384
+const WRONG_PASSWORDS = { limit: 10, windowMinutes: 15 }
+
+const conflict = (message: string) => new HTTPException(409, { message })
+
+const today = () => houseDate(new Date())
+
+async function readBody(c: Context<AppEnv>) {
+  const body = await c.req.json().catch(() => {
+    throw new InvalidInput('The request is not valid JSON.')
+  })
+  return asFields(body)
+}
+
+const sendBoard = async (c: Context<AppEnv>) => c.json(await store.readBoard(c.env.DB, today()))
+
+const app = new Hono<AppEnv>().basePath('/api')
+
+app.onError((error, c) => {
+  if (error instanceof InvalidInput) return c.json({ error: error.message }, 400)
+  if (error instanceof HTTPException) return c.json({ error: error.message }, error.status)
+  console.error(JSON.stringify({ message: 'request failed', error: String(error) }))
+  return c.json({ error: 'Something broke. Try again.' }, 500)
+})
+
+app.notFound((c) => c.json({ error: 'Not found.' }, 404))
+
+app.use(
+  cors({
+    origin: (_, c: Context<AppEnv>) => c.env.SITE_ORIGIN,
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE'],
+    allowHeaders: ['Authorization', 'Content-Type'],
+    maxAge: 86_400,
+  }),
+)
+
+app.use(async (c, next) => {
+  c.header('Cache-Control', 'no-store')
+  await next()
+})
+
+app.use(
+  bodyLimit({
+    maxSize: MAX_BODY_BYTES,
+    onError: (c) => c.json({ error: 'That is too much text.' }, 413),
+  }),
+)
+
+app.post('/login', async (c) => {
+  const { password } = await readBody(c)
+  if (typeof password !== 'string') throw new InvalidInput('Enter the password.')
+  const { limit, windowMinutes } = WRONG_PASSWORDS
+  const undoHit = await takeHit(c.req.raw, c.env.DB, 'login', limit, windowMinutes)
+  if (!(await isPassword(c.env, password))) {
+    throw new HTTPException(401, { message: 'That is not the password.' })
+  }
+  await undoHit()
+  return c.json({ token: await createToken(c.env) })
+})
+
+// Everything below needs the password. Every change answers with the new board.
+app.use(signedIn)
+
+app.get('/board', sendBoard)
+
+app.post('/people', async (c) => {
+  const added = await store.addPerson(c.env.DB, readName(await readBody(c)))
+  if (!added) throw conflict(`The board has room for ${MAX_PEOPLE} people.`)
+  return sendBoard(c)
+})
+
+app.delete('/people/:id{\\d+}', async (c) => {
+  await store.removePerson(c.env.DB, Number(c.req.param('id')))
+  return sendBoard(c)
+})
+
+app.put('/goal', async (c) => {
+  await store.setGoal(c.env.DB, today(), readGoal(await readBody(c)))
+  return sendBoard(c)
+})
+
+app.post('/chores', async (c) => {
+  await store.addChore(c.env.DB, readChore(await readBody(c)))
+  return sendBoard(c)
+})
+
+app.put('/chores/:id', async (c) => {
+  const found = await store.updateChore(c.env.DB, c.req.param('id'), readChore(await readBody(c)))
+  if (!found) throw new HTTPException(404, { message: 'That chore was finished or deleted.' })
+  return sendBoard(c)
+})
+
+app.delete('/chores/:id', async (c) => {
+  await store.deleteChore(c.env.DB, c.req.param('id'))
+  return sendBoard(c)
+})
+
+app.put('/chores/:id/claim', async (c) => {
+  const personId = readPersonId(await readBody(c))
+  const claimed = await store.claimChore(c.env.DB, c.req.param('id'), personId, today())
+  if (!claimed) throw conflict('Someone else got to that chore first.')
+  return sendBoard(c)
+})
+
+app.delete('/chores/:id/claim', async (c) => {
+  await store.releaseChore(c.env.DB, c.req.param('id'))
+  return sendBoard(c)
+})
+
+app.post('/chores/:id/finish', async (c) => {
+  const finished = await store.finishChore(c.env.DB, c.req.param('id'), today())
+  if (!finished) throw conflict('That chore is already finished or was put back.')
+  return sendBoard(c)
+})
+
+app.delete('/completions/:id{\\d+}', async (c) => {
+  const undone = await store.undoCompletion(c.env.DB, Number(c.req.param('id')), today())
+  if (!undone) throw conflict('That was already undone, or its week is over.')
+  return sendBoard(c)
+})
+
+export default app

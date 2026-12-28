@@ -1,0 +1,27 @@
+import type { ComponentChildren } from 'preact'
+import { useEffect, useRef } from 'preact/hooks'
+
+interface Props {
+  class?: string
+  title: string
+  onClose(): void
+  children: ComponentChildren
+}
+
+export function Dialog({ class: className, title, onClose, children }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => ref.current?.showModal(), [])
+  return (
+    <dialog ref={ref} class={className} aria-labelledby="dialog-title" onClose={onClose}>
+      <header>
+        <h2 id="dialog-title">{title}</h2>
+        <button type="button" class="close" aria-label="Close" onClick={() => ref.current?.close()}>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 4l12 12M16 4 4 16" />
+          </svg>
+        </button>
+      </header>
+      {children}
+    </dialog>
+  )
+}

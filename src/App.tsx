@@ -1,0 +1,289 @@
+import { useCallback, useEffect, useState } from 'preact/hooks'
+import { daysWaited, worth, type Board, type Chore, type ChoreInput, type Completion } from '../shared/chores'
+import * as api from './api'
+import { ChoreForm } from './ChoreForm'
+import { Confetti } from './Confetti'
+import { describeDue, describeRepeat, describeWait } from './describe'
+import { Dialog } from './Dialog'
+import { House } from './House'
+import { Login } from './Login'
+import { Note } from './Note'
+import { PersonPicker } from './PersonPicker'
+import { Standings } from './Standings'
+import { WeekResults } from './WeekResults'
+
+type Column = 'todo' | 'doing' | 'done'
+type Panel = { name: 'chore'; chore?: Chore } | { name: 'house' }
+
+const REFRESH_MS = 30_000
+const OLD_DAYS = 3
+
+const lookFor = (waited: number) => (waited >= OLD_DAYS ? 'old' : waited ? 'waiting' : 'fresh')
+
+export function App() {
+  const [signedIn, setSignedIn] = useState(api.hasSession)
+  const [board, setBoard] = useState<Board | null>(null)
+  const [personId, setPersonId] = useState(api.savedPerson)
+  const [column, setColumn] = useState<Column>('todo')
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const [error, setError] = useState('')
+  /** The chore or completion with a request running. */
+  const [busyId, setBusyId] = useState<string | number | null>(null)
+  const [justDone, setJustDone] = useState<Completion | null>(null)
+  const [seenWeek, setSeenWeek] = useState(api.seenWeek)
+  const closePanel = () => setPanel(null)
+
+  const signOut = useCallback(() => {
+    api.endSession()
+    setBoard(null)
+    setPanel(null)
+    setSignedIn(false)
+  }, [])
+
+  const showError = useCallback(
+    (problem: unknown) => {
+      if (problem instanceof api.ApiError && problem.status === 401) signOut()
+      else setError((problem as Error).message)
+    },
+    [signOut],
+  )
+
+  const refresh = useCallback(async () => {
+    try {
+      setBoard(await api.loadBoard())
+      setError('')
+    } catch (problem) {
+      showError(problem)
+    }
+  }, [showError])
+
+  useEffect(() => {
+    if (!signedIn) return
+    void refresh()
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    const timer = setInterval(refreshIfVisible, REFRESH_MS)
+    document.addEventListener('visibilitychange', refreshIfVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshIfVisible)
+    }
+  }, [signedIn, refresh])
+
+  if (!signedIn) return <Login onDone={() => setSignedIn(true)} />
+  if (!board) {
+    return (
+      <main class="entry">
+        {error
+          ? <p class="error" role="alert">{error} <button type="button" onClick={() => void refresh()}>Try again</button></p>
+          : <p class="loading">Loading the board…</p>}
+      </main>
+    )
+  }
+
+  const me = board.people.find(({ id }) => id === personId)
+  const pickPerson = (id: number) => {
+    api.savePerson(id)
+    setPersonId(id)
+  }
+  if (!me) return <PersonPicker people={board.people} onPick={pickPerson} onChanged={setBoard} />
+
+  const { today, lastWeek } = board
+  const nameOf = (id: number | null) => board.people.find((person) => person.id === id)?.name ?? 'A past roommate'
+  const doing = board.chores.filter((chore) => chore.claimedBy !== null)
+  const free = board.chores.filter((chore) => chore.claimedBy === null)
+  const todo = free
+    .filter((chore) => chore.dueDate <= today)
+    .sort((a, b) => worth(b, today) - worth(a, today))
+  const later = free.filter((chore) => chore.dueDate > today)
+  const showResults = lastWeek.scores.length > 0 && (seenWeek ?? '') < lastWeek.weekStart
+
+  /** Null if it failed. After a conflict the board is out of date, so it loads again. */
+  async function change(id: string | number, action: () => Promise<Board>) {
+    if (busyId !== null) return null
+    setBusyId(id)
+    setError('')
+    try {
+      const next = await action()
+      setBoard(next)
+      setJustDone(null)
+      return next
+    } catch (problem) {
+      if (problem instanceof api.ApiError && problem.status === 409) await refresh()
+      showError(problem)
+      return null
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function finish(chore: Chore) {
+    const next = await change(chore.id, () => api.finish(chore.id))
+    if (next) setJustDone(next.done[0])
+  }
+
+  async function saveChore(id: string | undefined, input: ChoreInput) {
+    setBoard(await (id ? api.saveChore(id, input) : api.addChore(input)))
+    closePanel()
+  }
+
+  const edit = (chore: Chore) => () => setPanel({ name: 'chore', chore })
+
+  const columns: { key: Column; label: string; count: number }[] = [
+    { key: 'todo', label: 'To do', count: todo.length },
+    { key: 'doing', label: 'Doing', count: doing.length },
+    { key: 'done', label: 'Done', count: board.done.length },
+  ]
+
+  return (
+    <div class="page">
+      <header class="top">
+        <h1>Chores</h1>
+        <button type="button" class="plain" onClick={() => setPanel({ name: 'house' })}>House</button>
+        <button type="button" onClick={() => setPanel({ name: 'chore' })}>Add chore</button>
+      </header>
+      <Standings board={board} />
+
+      <nav aria-label="Columns">
+        {columns.map(({ key, label, count }) => (
+          <button key={key} type="button" aria-pressed={column === key} onClick={() => setColumn(key)}>{label} {count}</button>
+        ))}
+      </nav>
+
+      {error && <p class="error banner" role="alert">{error}</p>}
+
+      <main class="board" data-column={column}>
+        <section class="todo">
+          <h2>To do</h2>
+          {board.chores.length === 0 && board.done.length === 0 && (
+            <div class="empty">
+              <p>The board is empty. Add the chores your place needs, with points for how much work each one is.</p>
+              <button type="button" class="light" onClick={() => setPanel({ name: 'chore' })}>Add the first chore</button>
+            </div>
+          )}
+          {todo.length === 0 && board.chores.length + board.done.length > 0 && <p class="empty">Nothing to do right now.</p>}
+          <ul class="notes">
+            {todo.map((chore) => (
+              <Note
+                key={chore.id}
+                look={lookFor(daysWaited(chore, today))}
+                title={chore.title}
+                detail={describeWait(chore, today)}
+                points={worth(chore, today)}
+                onEdit={edit(chore)}
+              >
+                <button type="button" class="dark" disabled={busyId === chore.id} aria-label={`Claim ${chore.title}`} onClick={() => void change(chore.id, () => api.claim(chore.id, me.id))}>Claim</button>
+              </Note>
+            ))}
+          </ul>
+          {later.length > 0 && (
+            <div class="later">
+              <h3>Coming up</h3>
+              <ul>
+                {later.map((chore) => (
+                  <li key={chore.id}>
+                    <button type="button" onClick={edit(chore)}>
+                      <span>{chore.title}</span>
+                      <small>{describeRepeat(chore)}</small>
+                      <b>{describeDue(chore.dueDate, today)}</b>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        <section class="doing">
+          <h2>Doing</h2>
+          {doing.length === 0 && <p class="empty">Nobody has claimed a chore.</p>}
+          <ul class="notes">
+            {doing.map((chore) => {
+              const mine = chore.claimedBy === me.id
+              return (
+                <Note
+                  key={chore.id}
+                  look={lookFor(daysWaited(chore, today))}
+                  title={chore.title}
+                  detail={mine ? 'You have it' : `${nameOf(chore.claimedBy)} has it`}
+                  points={worth(chore, today)}
+                  onEdit={edit(chore)}
+                >
+                  {mine && <button type="button" class="dark" disabled={busyId === chore.id} aria-label={`Finish ${chore.title}`} onClick={() => void finish(chore)}>Done</button>}
+                  <button type="button" class="link" disabled={busyId === chore.id} aria-label={`Put back ${chore.title}`} onClick={() => void change(chore.id, () => api.putBack(chore.id))}>Put back</button>
+                </Note>
+              )
+            })}
+          </ul>
+        </section>
+
+        <section class="done">
+          <h2>Done this week</h2>
+          {board.done.length === 0 && <p class="empty">Nothing finished yet this week.</p>}
+          <ul class="notes">
+            {board.done.map((completion) => (
+              <Note
+                key={completion.id}
+                look="fresh"
+                title={completion.title}
+                detail={`${completion.personId === me.id ? 'You' : nameOf(completion.personId)} did it`}
+                points={completion.points}
+              >
+                <button type="button" class="link" disabled={busyId === completion.id} aria-label={`Undo ${completion.title}`} onClick={() => void change(completion.id, () => api.undo(completion.id))}>Undo</button>
+              </Note>
+            ))}
+          </ul>
+        </section>
+      </main>
+
+      <div class="toast" role="status">
+        {justDone && (
+          <p>
+            <b>+{justDone.points}</b> <span>{justDone.title}</span>
+            <button type="button" class="link" disabled={busyId !== null} onClick={() => void change(justDone.id, () => api.undo(justDone.id))}>Undo</button>
+            <button type="button" class="link" onClick={() => setJustDone(null)}>Close</button>
+          </p>
+        )}
+      </div>
+      {justDone && <Confetti key={justDone.id} />}
+
+      {panel?.name === 'chore' && (
+        <Dialog key={panel.chore?.id ?? 'new'} title={panel.chore ? 'Edit chore' : 'Add chore'} onClose={closePanel}>
+          <ChoreForm
+            chore={panel.chore}
+            today={today}
+            onSave={(input) => saveChore(panel.chore?.id, input)}
+            onDelete={async () => {
+              setBoard(await api.deleteChore(panel.chore!.id))
+              closePanel()
+            }}
+          />
+        </Dialog>
+      )}
+      {panel?.name === 'house' && (
+        <Dialog key="house" title="House" onClose={closePanel}>
+          <House
+            board={board}
+            me={me}
+            onChanged={setBoard}
+            onSwitchPerson={() => {
+              closePanel()
+              pickPerson(0)
+            }}
+            onSignOut={signOut}
+          />
+        </Dialog>
+      )}
+      {showResults && (
+        <WeekResults
+          lastWeek={lastWeek}
+          onClose={() => {
+            api.saveSeenWeek(lastWeek.weekStart)
+            setSeenWeek(lastWeek.weekStart)
+          }}
+        />
+      )}
+    </div>
+  )
+}

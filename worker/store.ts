@@ -1,0 +1,184 @@
+import {
+  MAX_PEOPLE,
+  nextDue,
+  worth,
+  type Board,
+  type Chore,
+  type ChoreInput,
+  type Completion,
+  type Goal,
+  type Person,
+  type Score,
+} from '../shared/chores'
+import { addDays, weekStart } from '../shared/dates'
+
+interface ChoreRow {
+  id: string
+  title: string
+  points: number
+  every_days: number | null
+  weekday: number | null
+  due_date: string
+  claimed_by: number | null
+  claimed_date: string | null
+}
+
+const choreFrom = (row: ChoreRow): Chore => ({
+  id: row.id,
+  title: row.title,
+  points: row.points,
+  everyDays: row.every_days,
+  weekday: row.weekday,
+  dueDate: row.due_date,
+  claimedBy: row.claimed_by,
+  claimedDate: row.claimed_date,
+})
+
+const goalFor = (db: D1Database, week: string) =>
+  db
+    .prepare('SELECT name, points FROM goals WHERE week_start <= ? ORDER BY week_start DESC LIMIT 1')
+    .bind(week)
+
+export async function readBoard(db: D1Database, today: string): Promise<Board> {
+  const week = weekStart(today)
+  const lastWeek = addDays(week, -7)
+  const [people, goal, chores, done, lastGoal, scores] = await db.batch([
+    db.prepare('SELECT id, name FROM people WHERE removed = 0 ORDER BY id'),
+    goalFor(db, week),
+    db.prepare('SELECT * FROM chores WHERE due_date IS NOT NULL ORDER BY due_date, title'),
+    db
+      .prepare(
+        `SELECT id, title, person_id AS personId, points, done_date AS doneDate
+         FROM completions WHERE done_date >= ? ORDER BY id DESC`,
+      )
+      .bind(week),
+    goalFor(db, lastWeek),
+    db
+      .prepare(
+        `SELECT name, SUM(points) AS points, COUNT(*) AS chores
+         FROM completions JOIN people ON people.id = person_id
+         WHERE done_date >= ? AND done_date < ? GROUP BY person_id ORDER BY points DESC, name`,
+      )
+      .bind(lastWeek, week),
+  ])
+  return {
+    today,
+    people: people.results as Person[],
+    goal: goal.results[0] as Goal,
+    chores: (chores.results as ChoreRow[]).map(choreFrom),
+    done: done.results as Completion[],
+    lastWeek: { weekStart: lastWeek, goal: lastGoal.results[0] as Goal, scores: scores.results as Score[] },
+  }
+}
+
+/** False if the house is full. Adding someone who left brings them back. */
+export async function addPerson(db: D1Database, name: string) {
+  const { meta } = await db
+    .prepare(
+      `INSERT INTO people (name) SELECT ? WHERE (SELECT COUNT(*) FROM people WHERE removed = 0) < ?
+       ON CONFLICT (name) DO UPDATE SET removed = 0`,
+    )
+    .bind(name, MAX_PEOPLE)
+    .run()
+  return meta.changes > 0
+}
+
+export const removePerson = (db: D1Database, id: number) =>
+  db.batch([
+    db.prepare('UPDATE people SET removed = 1 WHERE id = ?').bind(id),
+    db.prepare('UPDATE chores SET claimed_by = NULL, claimed_date = NULL WHERE claimed_by = ?').bind(id),
+  ])
+
+export const setGoal = (db: D1Database, today: string, { name, points }: Goal) =>
+  db
+    .prepare('INSERT OR REPLACE INTO goals (week_start, name, points) VALUES (?, ?, ?)')
+    .bind(weekStart(today), name, points)
+    .run()
+
+const inputValues = (c: ChoreInput) => [c.title, c.points, c.everyDays, c.weekday, c.dueDate]
+
+export const addChore = (db: D1Database, chore: ChoreInput) =>
+  db
+    .prepare(
+      'INSERT INTO chores (id, title, points, every_days, weekday, due_date) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    .bind(crypto.randomUUID(), ...inputValues(chore))
+    .run()
+
+export async function updateChore(db: D1Database, id: string, chore: ChoreInput) {
+  const { meta } = await db
+    .prepare(
+      `UPDATE chores SET (title, points, every_days, weekday, due_date) = (?, ?, ?, ?, ?)
+       WHERE id = ? AND due_date IS NOT NULL`,
+    )
+    .bind(...inputValues(chore), id)
+    .run()
+  return meta.changes > 0
+}
+
+export const deleteChore = (db: D1Database, id: string) =>
+  db.prepare('DELETE FROM chores WHERE id = ?').bind(id).run()
+
+/** False if someone else has it, or it is not due yet. */
+export async function claimChore(db: D1Database, id: string, personId: number, today: string) {
+  const { meta } = await db
+    .prepare(
+      `UPDATE chores SET claimed_by = ?1, claimed_date = ?2
+       WHERE id = ?3 AND claimed_by IS NULL AND due_date <= ?2
+         AND EXISTS (SELECT 1 FROM people WHERE id = ?1 AND removed = 0)`,
+    )
+    .bind(personId, today, id)
+    .run()
+  return meta.changes > 0
+}
+
+export const releaseChore = (db: D1Database, id: string) =>
+  db.prepare('UPDATE chores SET claimed_by = NULL, claimed_date = NULL WHERE id = ?').bind(id).run()
+
+/** False if nobody has it, for example because it was finished in another tab. */
+export async function finishChore(db: D1Database, id: string, today: string) {
+  const row = await db
+    .prepare('SELECT * FROM chores WHERE id = ? AND claimed_by IS NOT NULL')
+    .bind(id)
+    .first<ChoreRow>()
+  if (!row) return false
+  const chore = choreFrom(row)
+  // Both statements check the claim again, so finishing twice at once scores once.
+  const [added] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO completions (chore_id, title, person_id, points, done_date, due_date, claimed_date)
+         SELECT id, title, claimed_by, ?, ?, due_date, claimed_date
+         FROM chores WHERE id = ? AND claimed_by = ? AND due_date = ?`,
+      )
+      .bind(worth(chore, today), today, id, chore.claimedBy, chore.dueDate),
+    db
+      .prepare(
+        `UPDATE chores SET due_date = ?, claimed_by = NULL, claimed_date = NULL
+         WHERE id = ? AND claimed_by = ? AND due_date = ?`,
+      )
+      .bind(nextDue(chore, today), id, chore.claimedBy, chore.dueDate),
+  ])
+  return added.meta.changes > 0
+}
+
+/**
+ * Takes the points back and gives the chore back to whoever finished it. Only the points change
+ * if the chore was finished again or claimed since. Past weeks stay as they were.
+ */
+export async function undoCompletion(db: D1Database, id: number, today: string) {
+  const week = weekStart(today)
+  const [, removed] = await db.batch([
+    db
+      .prepare(
+        `UPDATE chores SET due_date = c.due_date, claimed_by = c.person_id, claimed_date = c.claimed_date
+         FROM completions AS c
+         WHERE c.id = ?1 AND c.done_date >= ?2 AND chores.id = c.chore_id AND chores.claimed_by IS NULL
+           AND EXISTS (SELECT 1 FROM people WHERE id = c.person_id AND removed = 0)
+           AND NOT EXISTS (SELECT 1 FROM completions WHERE chore_id = c.chore_id AND id > c.id)`,
+      )
+      .bind(id, week),
+    db.prepare('DELETE FROM completions WHERE id = ? AND done_date >= ?').bind(id, week),
+  ])
+  return removed.meta.changes > 0
+}

@@ -1,0 +1,25 @@
+import { daysWaited, type Chore, type Repeat } from '../shared/chores'
+import { daysBetween, formatDate } from '../shared/dates'
+
+export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+const days = (count: number) => (count === 1 ? '1 day' : `${count} days`)
+
+export function describeWait(chore: Chore, today: string) {
+  const waited = daysWaited(chore, today)
+  return waited ? `Waiting ${days(waited)}` : 'New today'
+}
+
+export function describeRepeat({ everyDays, weekday }: Repeat) {
+  if (everyDays !== null) return everyDays === 1 ? 'Every day' : `Every ${everyDays} days`
+  if (weekday !== null) return `Every ${WEEKDAYS[weekday]}`
+  return 'Once'
+}
+
+export function describeDue(date: string, today: string) {
+  const away = daysBetween(today, date)
+  if (away === 1) return 'Tomorrow'
+  return formatDate(date, away < 7 ? { weekday: 'long' } : { month: 'short', day: 'numeric' })
+}
+
+export const joinNames = (names: string[]) => new Intl.ListFormat('en').format(names)

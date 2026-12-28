@@ -1,0 +1,2 @@
+HOUSE_PASSWORD="local-house"
+JWT_SECRET="local-secret"

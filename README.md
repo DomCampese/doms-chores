@@ -1,1 +1,64 @@
-# doms-chores
+# Chores
+
+A chore board for the house at <https://chores.domcampese.com/>. Everyone signs
+in with the same password and picks their name once on each device. Anyone can
+add, edit, claim and finish chores.
+
+| Part | Where it runs | Code |
+|---|---|---|
+| Site (Vite, Preact) | GitHub Pages | `src/` |
+| API (Hono) | Cloudflare Worker | `worker/` |
+| Data | Cloudflare D1 | `migrations/` |
+
+`shared/` holds the scoring, repeat and validation rules both sides use. It
+imports no libraries, so it does not depend on this stack. All SQL is in
+`worker/store.ts` and `worker/rateLimit.ts`.
+
+`dates.ts`, `Dialog.tsx`, `Confetti.tsx`, `topStrip.ts`, `auth.ts` and
+`rateLimit.ts` started as copies from
+[doms-calendar](https://github.com/DomCampese/doms-calendar). Check whether a
+security fix in one repository applies to the other.
+
+## Rules
+
+- **A chore gains 2 points for each day it waits.** The count stops when someone
+  claims it, so holding on to a chore earns nothing.
+- **Repeats count from the day a chore was done.** A chore that is done late does
+  not come back at once.
+- **Weeks start on Monday at midnight in New York.** Scores start from zero. The
+  winner has a crown for the next week, and ties share it.
+- **The bar at the top is the race and the goal.** Each block is one person's
+  points. Together they fill the goal.
+- **A new goal applies from this week on.** Past weeks keep the goal they had.
+- **Undo gives the chore back to whoever finished it.** It works until the week
+  ends. If someone claimed the chore since, only the points are taken back.
+- **Removing a roommate frees the chores they claimed.** Adding the same name
+  again brings back their points.
+- **Names are not checked.** Anyone with the password can pick any name.
+- **Ten wrong passwords in 15 minutes block an address.**
+
+## Deploying
+
+Every push to `main` tests and deploys. It needs these repository secrets:
+
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | A token that can edit Workers and D1 |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account's id |
+| `HOUSE_PASSWORD` | The password everyone shares |
+| `JWT_SECRET` | At least 32 random characters, different from the calendar's |
+
+To change the password, change its secret and run the **Deploy** workflow again.
+Everyone is signed out.
+
+## Running it locally
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars
+npm run dev:api   # in one terminal
+npm run dev       # in another
+```
+
+The local password is in `.dev.vars`. `npm run check` checks types and
+`npm test` runs the tests.
