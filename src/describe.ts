@@ -28,10 +28,8 @@ export function describeComeback(everyDays: number, today: string) {
 }
 
 export function describeWeekEnd(today: string) {
-  const away = daysBetween(today, addDays(weekStart(today), 6))
-  if (away === 0) return 'Ends tonight'
-  if (away === 1) return 'Ends tomorrow night'
-  return `Ends Sunday night, ${away} days left`
+  const left = daysBetween(today, addDays(weekStart(today), 6))
+  return left ? `${days(left)} left` : 'Last day'
 }
 
 export const joinNames = (names: string[]) => new Intl.ListFormat('en').format(names)

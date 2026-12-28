@@ -35,9 +35,9 @@ it('gives an example of when a chore comes back', () => {
 })
 
 it('says when the week ends', () => {
-  expect(describeWeekEnd('2027-01-04')).toBe('Ends Sunday night, 6 days left')
-  expect(describeWeekEnd('2027-01-09')).toBe('Ends tomorrow night')
-  expect(describeWeekEnd('2027-01-10')).toBe('Ends tonight')
+  expect(describeWeekEnd('2027-01-04')).toBe('6 days left')
+  expect(describeWeekEnd('2027-01-09')).toBe('1 day left')
+  expect(describeWeekEnd('2027-01-10')).toBe('Last day')
 })
 
 it('changes the date at midnight in New York, in winter and summer', () => {

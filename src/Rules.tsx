@@ -29,6 +29,10 @@ export function Rules({ goal, onClose }: { goal: Goal; onClose(): void }) {
           <h3>Anyone can change the board</h3>
           <p>Add a chore when you notice one. Tap a chore to edit it. Tapped Done by mistake? Undo it before the week ends.</p>
         </li>
+        <li>
+          <h3>Got an idea? Tap the light bulb</h3>
+          <p>Send anything that would make this better. Everyone can see the list.</p>
+        </li>
       </ol>
       <form method="dialog"><button type="submit" class="dark">Got it</button></form>
     </Dialog>

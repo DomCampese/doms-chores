@@ -6,6 +6,7 @@ import { Confetti } from './Confetti'
 import { describeDue, describeRepeat, describeWait } from './describe'
 import { Dialog } from './Dialog'
 import { House } from './House'
+import { IdeaButton, Ideas } from './Ideas'
 import { Login } from './Login'
 import { Note } from './Note'
 import { PersonPicker } from './PersonPicker'
@@ -14,7 +15,7 @@ import { Standings } from './Standings'
 import { WeekResults } from './WeekResults'
 
 type Column = 'todo' | 'doing' | 'done'
-type Panel = { name: 'chore'; chore?: Chore } | { name: 'house' } | { name: 'rules' }
+type Panel = { name: 'chore'; chore?: Chore } | { name: 'house' } | { name: 'rules' } | { name: 'ideas' }
 
 const REFRESH_MS = 30_000
 const OLD_DAYS = 3
@@ -241,6 +242,7 @@ export function App() {
         </section>
       </main>
 
+      <IdeaButton onClick={() => setPanel({ name: 'ideas' })} />
       <div class="toast" role="status">
         {justDone && (
           <p>
@@ -279,6 +281,7 @@ export function App() {
           />
         </Dialog>
       )}
+      {panel?.name === 'ideas' && <Ideas personId={me.id} onProblem={showError} onClose={closePanel} />}
       {showRules && (
         <Rules
           goal={board.goal}

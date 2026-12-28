@@ -8,6 +8,7 @@ import {
   MAX_PEOPLE,
   readChore,
   readGoal,
+  readIdea,
   readName,
   readPersonId,
 } from '../shared/chores'
@@ -18,6 +19,8 @@ import * as store from './store'
 
 const MAX_BODY_BYTES = 16_384
 const WRONG_PASSWORDS = { limit: 10, windowMinutes: 15 }
+// The whole house usually shares one address.
+const IDEAS = { limit: 30, windowMinutes: 60 }
 
 const conflict = (message: string) => new HTTPException(409, { message })
 
@@ -31,6 +34,8 @@ async function readBody(c: Context<AppEnv>) {
 }
 
 const sendBoard = async (c: Context<AppEnv>) => c.json(await store.readBoard(c.env.DB, today()))
+
+const sendIdeas = async (c: Context<AppEnv>) => c.json(await store.listIdeas(c.env.DB))
 
 const app = new Hono<AppEnv>().basePath('/api')
 
@@ -76,7 +81,7 @@ app.post('/login', async (c) => {
   return c.json({ token: await createToken(c.env) })
 })
 
-// Everything below needs the password. Every change answers with the new board.
+// Everything below needs the password. Every change answers with the new board or list of ideas.
 app.use(signedIn)
 
 app.get('/board', sendBoard)
@@ -135,6 +140,22 @@ app.delete('/completions/:id{\\d+}', async (c) => {
   const undone = await store.undoCompletion(c.env.DB, Number(c.req.param('id')), today())
   if (!undone) throw conflict('That was already undone, or its week is over.')
   return sendBoard(c)
+})
+
+app.get('/ideas', sendIdeas)
+
+app.post('/ideas', async (c) => {
+  const body = await readBody(c)
+  const [personId, text] = [readPersonId(body), readIdea(body)]
+  await takeHit(c.req.raw, c.env.DB, 'idea', IDEAS.limit, IDEAS.windowMinutes)
+  const added = await store.addIdea(c.env.DB, personId, text, today())
+  if (!added) throw conflict('You were removed from the house. Pick your name again.')
+  return sendIdeas(c)
+})
+
+app.delete('/ideas/:id{\\d+}', async (c) => {
+  await store.deleteIdea(c.env.DB, Number(c.req.param('id')))
+  return sendIdeas(c)
 })
 
 export default app

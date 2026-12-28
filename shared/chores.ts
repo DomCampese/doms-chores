@@ -53,7 +53,14 @@ export interface Board {
   lastWeek: { weekStart: string; goal: Goal; scores: Score[] }
 }
 
-export const LIMITS = { name: 12, title: 50, goal: 30 }
+export interface Idea {
+  id: number
+  name: string
+  text: string
+  sentDate: string
+}
+
+export const LIMITS = { name: 12, title: 50, goal: 30, idea: 1000 }
 export const MAX_PEOPLE = 6
 export const MAX_CHORE_POINTS = 100
 export const MAX_GOAL_POINTS = 5000
@@ -91,9 +98,11 @@ export function asFields(input: unknown): Fields {
   return input as Fields
 }
 
-function readText(raw: unknown, label: string, maxLength: number) {
+const oneLine = (text: string) => text.replace(/\s+/g, ' ')
+
+function readText(raw: unknown, label: string, maxLength: number, clean = oneLine) {
   if (typeof raw !== 'string') throw new InvalidInput(`${label} must be text.`)
-  const value = raw.replace(/\s+/g, ' ').trim()
+  const value = clean(raw).trim()
   if (!value) throw new InvalidInput(`${label} is missing.`)
   if (value.length > maxLength) throw new InvalidInput(`${label} is longer than ${maxLength} characters.`)
   return value
@@ -110,6 +119,10 @@ function readWhole(raw: unknown, label: string, min: number, max: number) {
 }
 
 export const readName = (input: Fields) => readText(input.name, 'The name', LIMITS.name)
+
+const keepLines = (text: string) => text
+
+export const readIdea = (input: Fields) => readText(input.text, 'The idea', LIMITS.idea, keepLines)
 
 export const readPersonId = (input: Fields) =>
   readWhole(input.personId, 'The person', 1, Number.MAX_SAFE_INTEGER)

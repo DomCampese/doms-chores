@@ -7,6 +7,7 @@ import {
   type ChoreInput,
   type Completion,
   type Goal,
+  type Idea,
   type Person,
   type Score,
 } from '../shared/chores'
@@ -182,3 +183,28 @@ export async function undoCompletion(db: D1Database, id: number, today: string) 
   ])
   return removed.meta.changes > 0
 }
+
+export async function listIdeas(db: D1Database) {
+  const { results } = await db
+    .prepare(
+      `SELECT ideas.id, name, text, sent_date AS sentDate
+       FROM ideas JOIN people ON people.id = person_id ORDER BY ideas.id DESC`,
+    )
+    .all<Idea>()
+  return results
+}
+
+/** False if that person was removed. */
+export async function addIdea(db: D1Database, personId: number, text: string, today: string) {
+  const { meta } = await db
+    .prepare(
+      `INSERT INTO ideas (person_id, text, sent_date)
+       SELECT id, ?, ? FROM people WHERE id = ? AND removed = 0`,
+    )
+    .bind(text, today, personId)
+    .run()
+  return meta.changes > 0
+}
+
+export const deleteIdea = (db: D1Database, id: number) =>
+  db.prepare('DELETE FROM ideas WHERE id = ?').bind(id).run()

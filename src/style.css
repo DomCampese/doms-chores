@@ -51,7 +51,8 @@ ol {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -386,6 +387,34 @@ nav [aria-pressed='true'] {
   grid-area: 1 / 2 / 3 / 3;
 }
 
+.bulb {
+  position: fixed;
+  z-index: 1;
+  right: var(--side-right);
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  place-items: center;
+  border-color: var(--ink);
+  border-radius: 50%;
+}
+
+/* Above the message that covers the bottom of a phone. */
+.page:has(.toast p) .bulb {
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px);
+}
+
+.bulb svg {
+  width: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .toast {
   position: fixed;
   z-index: 1;
@@ -508,7 +537,8 @@ form .inline {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   min-height: 46px;
   padding: 9px 11px;
@@ -669,6 +699,41 @@ dialog h2 {
 
 .rules .dark {
   width: 100%;
+}
+
+.ideas textarea {
+  resize: vertical;
+}
+
+.ideas small {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ideas > p {
+  margin-top: 20px;
+}
+
+.ideas ul {
+  margin-top: 20px;
+}
+
+.ideas li {
+  display: flex;
+  padding: 12px 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 2px solid var(--ink);
+}
+
+.ideas li p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ideas li button {
+  flex: none;
 }
 
 .results {

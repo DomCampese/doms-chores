@@ -2,7 +2,7 @@ import { applyD1Migrations, createExecutionContext, reset, waitOnExecutionContex
 import { env } from 'cloudflare:workers'
 import type { D1Migration } from '@cloudflare/vitest-plugin'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Board } from '../shared/chores'
+import type { Board, Idea } from '../shared/chores'
 import worker from '../worker/index'
 
 const MONDAY = '2027-01-04'
@@ -177,4 +177,28 @@ it('frees the chores of someone who leaves, and lets them come back', async () =
 it('has room for six people', async () => {
   for (const name of ['A', 'B', 'C', 'D', 'E', 'F']) await change('POST', 'people', { name })
   expect((await makeRequest('POST', 'people', { body: { name: 'G' } })).status).toBe(409)
+})
+
+it('shares ideas with the house until someone deletes them', async () => {
+  const { dom, sam } = await setUp()
+  await makeRequest('POST', 'ideas', { body: { personId: dom, text: ' Dark mode\nplease ' } })
+  const sent = await makeRequest('POST', 'ideas', { body: { personId: sam, text: 'Photos' } })
+  const list = await sent.json<Idea[]>()
+  expect(list).toMatchObject([
+    { name: 'Sam', text: 'Photos', sentDate: MONDAY },
+    { name: 'Dom', text: 'Dark mode\nplease', sentDate: MONDAY },
+  ])
+  await change('DELETE', `people/${sam}`)
+  expect(await (await makeRequest('GET', 'ideas')).json()).toEqual(list)
+  const left = await makeRequest('DELETE', `ideas/${list[0].id}`)
+  expect(await left.json()).toEqual([list[1]])
+})
+
+it('refuses an idea that is empty, too long, from someone unknown, or without the password', async () => {
+  const { dom } = await setUp()
+  const send = async (body: object, options = {}) => (await makeRequest('POST', 'ideas', { body, ...options })).status
+  expect(await send({ personId: dom, text: ' ' })).toBe(400)
+  expect(await send({ personId: dom, text: 'x'.repeat(1001) })).toBe(400)
+  expect(await send({ personId: 99, text: 'Photos' })).toBe(409)
+  expect(await send({ personId: dom, text: 'Photos' }, { token: '' })).toBe(401)
 })

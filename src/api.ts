@@ -1,4 +1,4 @@
-import type { Board, ChoreInput, Goal } from '../shared/chores'
+import type { Board, ChoreInput, Goal, Idea } from '../shared/chores'
 
 const API_URL: string = import.meta.env.VITE_API_URL ?? ''
 const SESSION_KEY = 'doms-chores-token'
@@ -63,3 +63,6 @@ export const claim = (id: string, personId: number) => makeRequest('PUT', `chore
 export const putBack = (id: string) => makeRequest('DELETE', `chores/${id}/claim`)
 export const finish = (id: string) => makeRequest('POST', `chores/${id}/finish`)
 export const undo = (completionId: number) => makeRequest('DELETE', `completions/${completionId}`)
+export const loadIdeas = () => makeRequest<Idea[]>('GET', 'ideas')
+export const sendIdea = (personId: number, text: string) => makeRequest<Idea[]>('POST', 'ideas', { personId, text })
+export const deleteIdea = (id: number) => makeRequest<Idea[]>('DELETE', `ideas/${id}`)

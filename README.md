@@ -37,6 +37,8 @@ from **How it works**. Update it when a rule changes.
   ends. If someone claimed the chore since, only the points are taken back.
 - **Removing a roommate frees the chores they claimed.** Adding the same name
   again brings back their points.
+- **Everyone sees every idea, and anyone can delete one.** The light bulb opens
+  the list. An address can send 30 an hour.
 - **Names are not checked.** Anyone with the password can pick any name.
 - **Ten wrong passwords in 15 minutes block an address.**
 
