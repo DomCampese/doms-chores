@@ -19,6 +19,9 @@ imports no libraries, so it does not depend on this stack. All SQL is in
 [doms-calendar](https://github.com/DomCampese/doms-calendar). Check whether a
 security fix in one repository applies to the other.
 
+An open page reloads itself when a new version is deployed, unless someone is
+using it (`src/autoUpdate.ts`, the same file as in the calendar).
+
 ## Rules
 
 - **A chore gains 2 points for each day it waits.** The count stops when someone
