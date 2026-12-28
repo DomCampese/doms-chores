@@ -6,7 +6,7 @@ import { Confetti } from './Confetti'
 import { describeDue, describeWait } from './describe'
 import { Dialog } from './Dialog'
 import { House } from './House'
-import { IdeaButton, Ideas } from './Ideas'
+import { Ideas } from './Ideas'
 import { Login } from './Login'
 import { Note } from './Note'
 import { PersonPicker } from './PersonPicker'
@@ -144,7 +144,7 @@ export function App() {
         <button type="button" class="plain" onClick={() => setPanel({ name: 'house' })}>House</button>
         <button type="button" onClick={() => setPanel({ name: 'chore' })}>Add chore</button>
       </header>
-      <Standings board={board} />
+      <Standings board={board} onShowIdeas={() => setPanel({ name: 'ideas' })} />
 
       <nav aria-label="Columns">
         {columns.map(({ key, label, count }) => (
@@ -237,7 +237,6 @@ export function App() {
         </section>
       </main>
 
-      <IdeaButton onClick={() => setPanel({ name: 'ideas' })} />
       <div class="toast" role="status">
         {justDone && (
           <p>

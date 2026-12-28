@@ -6,10 +6,11 @@ import { Dialog } from './Dialog'
 import { useSubmit } from './useSubmit'
 
 export const IdeaButton = ({ onClick }: { onClick(): void }) => (
-  <button type="button" class="light bulb" aria-label="Ideas" onClick={onClick}>
+  <button type="button" class="link bulb" onClick={onClick}>
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M9 17c0-3-3-4-3-8a6 6 0 0 1 12 0c0 4-3 5-3 8zM9.5 21h5" />
     </svg>
+    Ideas
   </button>
 )
 
