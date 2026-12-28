@@ -1,4 +1,4 @@
-import { daysBetween, isDate } from './dates'
+import { daysBetween } from './dates'
 
 export interface Person {
   id: number
@@ -13,11 +13,11 @@ export interface Goal {
 export interface ChoreInput {
   title: string
   points: number
-  dueDate: string
 }
 
 export interface Chore extends ChoreInput {
   id: string
+  dueDate: string
   claimedBy: number | null
   claimedDate: string | null
 }
@@ -114,11 +114,7 @@ export const readGoal = (input: Fields): Goal => ({
   points: readWhole(input.points, 'The points', 1, MAX_GOAL_POINTS),
 })
 
-export function readChore(input: Fields): ChoreInput {
-  if (!isDate(input.dueDate)) throw new InvalidInput('Pick a day.')
-  return {
-    title: readText(input.title, 'The chore', LIMITS.title),
-    points: readWhole(input.points, 'The points', 1, MAX_CHORE_POINTS),
-    dueDate: input.dueDate,
-  }
-}
+export const readChore = (input: Fields): ChoreInput => ({
+  title: readText(input.title, 'The chore', LIMITS.title),
+  points: readWhole(input.points, 'The points', 1, MAX_CHORE_POINTS),
+})

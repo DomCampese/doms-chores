@@ -528,11 +528,6 @@ form .inline .short {
   width: 84px;
 }
 
-/* Safari on iOS gives date inputs their own minimum width, which overflows the form. */
-input[type='date'] {
-  appearance: none;
-}
-
 fieldset {
   display: flex;
   margin: 0;

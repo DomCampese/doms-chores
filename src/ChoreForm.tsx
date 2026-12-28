@@ -6,21 +6,19 @@ const POINT_CHOICES = [5, 10, 15, 20, 25]
 
 interface Props {
   chore?: Chore
-  today: string
   onSave(chore: ChoreInput): Promise<void>
   onDelete(): Promise<void>
 }
 
-export function ChoreForm({ chore, today, onSave, onDelete }: Props) {
+export function ChoreForm({ chore, onSave, onDelete }: Props) {
   const [title, setTitle] = useState(chore?.title ?? '')
   const [points, setPoints] = useState(chore?.points ?? 10)
-  const [dueDate, setDueDate] = useState(chore?.dueDate ?? today)
   const [confirming, setConfirming] = useState(false)
   const { busy, error, run } = useSubmit()
 
   function submit(e: SubmitEvent) {
     e.preventDefault()
-    void run(() => onSave({ title, points, dueDate }))
+    void run(() => onSave({ title, points }))
   }
 
   return (
@@ -46,11 +44,6 @@ export function ChoreForm({ chore, today, onSave, onDelete }: Props) {
           onInput={(e) => setPoints(e.currentTarget.valueAsNumber)}
         />
       </fieldset>
-
-      <label class="inline">
-        Ready to do on
-        <input type="date" required value={dueDate} onInput={(e) => setDueDate(e.currentTarget.value)} />
-      </label>
 
       {error && <p class="error" role="alert">{error}</p>}
       <div class="actions">

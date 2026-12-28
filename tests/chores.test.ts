@@ -38,19 +38,18 @@ it('names everyone who ties for the win', () => {
 })
 
 it('tidies the title of a chore', () => {
-  const input = { title: ' Take  out trash ', points: 10, dueDate: '2027-01-04' }
-  expect(readChore(input)).toEqual({ title: 'Take out trash', points: 10, dueDate: '2027-01-04' })
+  const input = { title: ' Take  out trash ', points: 10 }
+  expect(readChore(input)).toEqual({ title: 'Take out trash', points: 10 })
 })
 
 it('refuses chores that are not valid', () => {
-  const valid = { title: 'Dishes', points: 10, dueDate: '2027-01-04' }
+  const valid = { title: 'Dishes', points: 10 }
   const changes = [
     { title: ' ' },
     { title: 'x'.repeat(51) },
     { points: 0 },
     { points: 1.5 },
     { points: '10' },
-    { dueDate: '2027-02-30' },
   ]
   for (const change of changes) expect(() => readChore({ ...valid, ...change })).toThrow(InvalidInput)
 })

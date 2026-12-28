@@ -103,7 +103,7 @@ app.put('/goal', async (c) => {
 })
 
 app.post('/chores', async (c) => {
-  await store.addChore(c.env.DB, readChore(await readBody(c)))
+  await store.addChore(c.env.DB, readChore(await readBody(c)), today())
   return sendBoard(c)
 })
 

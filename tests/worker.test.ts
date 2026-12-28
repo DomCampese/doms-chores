@@ -55,13 +55,13 @@ async function change(method: string, path: string, body?: unknown) {
 
 const loadBoard = () => change('GET', 'board')
 
-const dishes = { title: 'Dishes', points: 10, dueDate: MONDAY }
+const dishes = { title: 'Dishes', points: 10 }
 
 /** Adds Dom, Sam and one chore. */
-async function setUp(chore: object = dishes) {
+async function setUp() {
   await change('POST', 'people', { name: 'Dom' })
   const { people } = await change('POST', 'people', { name: 'Sam' })
-  const { chores } = await change('POST', 'chores', chore)
+  const { chores } = await change('POST', 'chores', dishes)
   return { dom: people[0].id, sam: people[1].id, id: chores[0].id }
 }
 
@@ -103,7 +103,8 @@ it('lets only the first person claim a chore', async () => {
 })
 
 it('does not let anyone claim a chore before it is due, or as someone unknown', async () => {
-  const { dom, id } = await setUp({ ...dishes, dueDate: TUESDAY })
+  const { dom, id } = await setUp()
+  await env.DB.prepare('UPDATE chores SET due_date = ? WHERE id = ?').bind(TUESDAY, id).run()
   expect((await makeRequest('PUT', `chores/${id}/claim`, { body: { personId: dom } })).status).toBe(409)
   setDay(TUESDAY)
   expect((await makeRequest('PUT', `chores/${id}/claim`, { body: { personId: 99 } })).status).toBe(409)
@@ -203,4 +204,11 @@ it('refuses an idea that is empty, too long, from someone unknown, or without th
   expect(await send({ personId: dom, text: 'x'.repeat(1001) })).toBe(400)
   expect(await send({ personId: 99, text: 'Photos' })).toBe(409)
   expect(await send({ personId: dom, text: 'Photos' }, { token: '' })).toBe(401)
+})
+
+it('keeps the points a chore gained when it is edited', async () => {
+  const { id } = await setUp()
+  setDay(TUESDAY)
+  const { chores } = await change('PUT', `chores/${id}`, { title: 'All dishes', points: 20 })
+  expect(chores).toMatchObject([{ title: 'All dishes', points: 20, dueDate: MONDAY }])
 })

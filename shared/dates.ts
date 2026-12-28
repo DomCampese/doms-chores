@@ -21,13 +21,6 @@ export const daysBetween = (from: string, to: string) =>
 
 export const weekday = (date: string) => new Date(toUtcMs(date)).getUTCDay()
 
-/** False for days that do not exist, such as February 30, which Date.parse can roll over. */
-export const isDate = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  /^20\d\d-\d\d-\d\d$/.test(value) &&
-  !Number.isNaN(parseUtc(value)) &&
-  fromUtcMs(parseUtc(value)) === value
-
 export const formatDate = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(toUtcMs(date))
 

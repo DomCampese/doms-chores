@@ -23,8 +23,9 @@ security fix in one repository applies to the other.
 
 - **A chore gains 2 points for each day it waits.** The count stops when someone
   claims it, so holding on to a chore earns nothing.
-- **A chore happens once.** The `every_days` and `weekday` columns are left from
-  repeating chores, which were removed. Nothing reads them.
+- **A chore can be done as soon as it is added, and happens once.** The `every_days` and `weekday` columns are left from
+  repeating chores, which were removed. Nothing reads them. Chores that were given
+  a later day before that was removed wait under **Coming up**.
 - **Weeks start on Monday at midnight in New York.** Scores start from zero. The
   winner has a crown for the next week, and ties share it.
 - **The bar at the top is the race and the goal.** Each block is one person's

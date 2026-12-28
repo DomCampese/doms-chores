@@ -252,7 +252,6 @@ export function App() {
         <Dialog key={panel.chore?.id ?? 'new'} title={panel.chore ? 'Edit chore' : 'Add chore'} onClose={closePanel}>
           <ChoreForm
             chore={panel.chore}
-            today={today}
             onSave={(input) => saveChore(panel.chore?.id, input)}
             onDelete={async () => {
               setBoard(await api.deleteChore(panel.chore!.id))

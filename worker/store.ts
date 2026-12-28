@@ -91,23 +91,20 @@ export const setGoal = (db: D1Database, today: string, { name, points }: Goal) =
     .bind(weekStart(today), name, points)
     .run()
 
-const inputValues = (c: ChoreInput) => [c.title, c.points, c.dueDate]
-
-export const addChore = (db: D1Database, chore: ChoreInput) =>
+export const addChore = (db: D1Database, { title, points }: ChoreInput, today: string) =>
   db
     .prepare(
       'INSERT INTO chores (id, title, points, due_date) VALUES (?, ?, ?, ?)',
     )
-    .bind(crypto.randomUUID(), ...inputValues(chore))
+    .bind(crypto.randomUUID(), title, points, today)
     .run()
 
-export async function updateChore(db: D1Database, id: string, chore: ChoreInput) {
+export async function updateChore(db: D1Database, id: string, { title, points }: ChoreInput) {
   const { meta } = await db
     .prepare(
-      `UPDATE chores SET (title, points, due_date) = (?, ?, ?)
-       WHERE id = ? AND due_date IS NOT NULL`,
+      'UPDATE chores SET title = ?, points = ? WHERE id = ? AND due_date IS NOT NULL',
     )
-    .bind(...inputValues(chore), id)
+    .bind(title, points, id)
     .run()
   return meta.changes > 0
 }
