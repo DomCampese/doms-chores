@@ -181,7 +181,7 @@ export function App() {
 
       <nav aria-label="Columns">
         {columns.map(({ key, label, count }) => (
-          <button key={key} ref={tick} type="button" aria-pressed={column === key} onClick={() => setColumn(key)}>{label} {count}</button>
+          <button key={key} type="button" aria-pressed={column === key} onClick={() => setColumn(key)}>{label} {count}</button>
         ))}
       </nav>
 
