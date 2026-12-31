@@ -25,8 +25,6 @@ interface ChoreRow {
   position: number | null
 }
 
-const MAX_LABELS = 8
-
 const choreFrom = (row: ChoreRow): Chore => ({
   id: row.id,
   title: row.title,
@@ -93,9 +91,7 @@ export async function readBoard(db: D1Database, today: string): Promise<Board> {
     db
       .prepare('SELECT title, skipped_date AS skippedDate FROM skipped_suggestions WHERE skipped_date >= ?')
       .bind(historyStart),
-    db
-      .prepare('SELECT label FROM chores WHERE label IS NOT NULL GROUP BY label ORDER BY COUNT(*) DESC, label LIMIT ?')
-      .bind(MAX_LABELS),
+    db.prepare('SELECT label FROM chores WHERE label IS NOT NULL GROUP BY label ORDER BY COUNT(*) DESC, label'),
   ])
   const chores = (choreRows.results as ChoreRow[]).map(choreFrom)
   return {

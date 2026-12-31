@@ -9,6 +9,7 @@ dialog {
   padding: 0 20px 20px;
   overflow: hidden auto;
   overscroll-behavior: contain;
+  scroll-padding-top: 72px;
   border: 0;
   border-radius: 0;
   background: var(--ice);

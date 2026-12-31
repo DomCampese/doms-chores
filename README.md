@@ -51,7 +51,8 @@ board again. Boards also load every 30 seconds in case a socket is cut off.
   suggested after a week. Skipping hides it for the week, and for good after
   enough skips, until someone does it again. Names have to match.
 - **A label is only for organizing.** It changes no points and no order. Labels in use
-  are offered again, the most used first, and a suggestion keeps the last one.
+  are offered again, the most used first, and a suggestion keeps the last one. The
+  picker works like the one for people in the calendar.
 - **The bar at the top is the race and the goal.** Each block is one person's
   points. Together they fill the goal.
 - **A new goal applies from this week on.** Past weeks keep the goal they had.
