@@ -3,7 +3,7 @@ import { suggest } from '../shared/suggestions'
 
 const MONDAY = '2027-02-01'
 
-const did = (title: string, ...days: string[]) => days.map((doneDate) => ({ title, points: 10, doneDate }))
+const did = (title: string, ...days: string[]) => days.map((doneDate) => ({ title, points: 10, label: null, doneDate }))
 
 function titles(history: ReturnType<typeof did>, today = MONDAY, skips: string[] = [], onBoard: string[] = []) {
   const sorted = history.toSorted((a, b) => (a.doneDate < b.doneDate ? -1 : 1))
@@ -24,7 +24,7 @@ it('learns how often a chore is done and follows a change', () => {
     did('Dishes', '2026-12-01', '2026-12-11', '2026-12-21', '2027-01-20', '2027-01-22', '2027-01-24', '2027-01-26', '2027-01-28', '2027-01-30'),
     [], [], MONDAY,
   )
-  expect(first).toEqual({ title: 'Dishes', points: 10, lastDone: '2027-01-30', everyDays: 2 })
+  expect(first).toEqual({ title: 'Dishes', points: 10, label: null, lastDone: '2027-01-30', everyDays: 2 })
 })
 
 it('does not suggest a chore on the day it was done, or one that is on the board', () => {

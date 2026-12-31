@@ -6,19 +6,21 @@ const POINT_CHOICES = [5, 10, 15, 20, 25]
 
 interface Props {
   chore?: Chore
+  labels: string[]
   onSave(chore: ChoreInput): Promise<void>
   onDelete(): Promise<void>
 }
 
-export function ChoreForm({ chore, onSave, onDelete }: Props) {
+export function ChoreForm({ chore, labels, onSave, onDelete }: Props) {
   const [title, setTitle] = useState(chore?.title ?? '')
   const [points, setPoints] = useState(chore?.points ?? 10)
+  const [label, setLabel] = useState(chore?.label ?? '')
   const [confirming, setConfirming] = useState(false)
   const { busy, error, run } = useSubmit()
 
   function submit(e: SubmitEvent) {
     e.preventDefault()
-    void run(() => onSave({ title, points }))
+    void run(() => onSave({ title, points, label }))
   }
 
   return (
@@ -42,6 +44,21 @@ export function ChoreForm({ chore, onSave, onDelete }: Props) {
           required
           value={points}
           onInput={(e) => setPoints(e.currentTarget.valueAsNumber)}
+        />
+      </fieldset>
+
+      <fieldset>
+        <legend>Label (optional)</legend>
+        {labels.map((choice) => (
+          <button key={choice} type="button" aria-pressed={label === choice} onClick={() => setLabel(label === choice ? '' : choice)}>{choice}</button>
+        ))}
+        <input
+          aria-label="Label"
+          placeholder="Kitchen, yard…"
+          maxLength={LIMITS.label}
+          autocomplete="off"
+          value={label}
+          onInput={(e) => setLabel(e.currentTarget.value)}
         />
       </fieldset>
 

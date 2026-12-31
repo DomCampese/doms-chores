@@ -3,6 +3,7 @@ import { addDays, daysBetween, weekStart } from './dates'
 export interface Suggestion {
   title: string
   points: number
+  label: string | null
   lastDone: string
   /** The usual number of days between times. Null until it has been done on two days. */
   everyDays: number | null
@@ -12,6 +13,7 @@ export interface Suggestion {
 export interface PastChore {
   title: string
   points: number
+  label: string | null
   doneDate: string
 }
 
@@ -60,7 +62,7 @@ export function suggest(history: PastChore[], skips: Skip[], onBoard: string[], 
   return [...groupByTitle(history)]
     .flatMap(([key, times]) => {
       const days = [...new Set(times.map(({ doneDate }) => doneDate))]
-      const { title, points, doneDate: lastDone } = times.at(-1)!
+      const { title, points, label, doneDate: lastDone } = times.at(-1)!
       const everyDays = usualGap(days)
       const gap = everyDays ?? FIRST_GUESS_DAYS
       const waited = daysBetween(lastDone, today)
@@ -71,7 +73,7 @@ export function suggest(history: PastChore[], skips: Skip[], onBoard: string[], 
         !skipped.some(({ skippedDate }) => skippedDate >= week)
       // Due by Sunday, but not straight after it was done.
       const isDue = addDays(lastDone, gap) <= addDays(week, 6) && waited >= gap / 2
-      return isWanted && isDue ? [{ title, points, lastDone, everyDays, overdue: waited / gap }] : []
+      return isWanted && isDue ? [{ title, points, label, lastDone, everyDays, overdue: waited / gap }] : []
     })
     .sort((a, b) => b.overdue - a.overdue)
     .slice(0, MAX_SUGGESTIONS)

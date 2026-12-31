@@ -16,6 +16,8 @@ export interface Goal {
 export interface ChoreInput {
   title: string
   points: number
+  /** Only for the people reading the board. It changes no points and no order. */
+  label: string | null
 }
 
 export interface Chore extends ChoreInput {
@@ -30,6 +32,7 @@ export interface Chore extends ChoreInput {
 export interface Completion {
   id: number
   title: string
+  label: string | null
   personId: number
   points: number
   doneDate: string
@@ -46,6 +49,8 @@ export interface Board {
   people: Person[]
   goal: Goal
   chores: Chore[]
+  /** Labels to pick from, the most used first. */
+  labels: string[]
   /** Finished this week, latest first. */
   done: Completion[]
   lastWeek: { weekStart: string; goal: Goal; scores: Score[] }
@@ -59,7 +64,7 @@ export interface Idea {
   sentDate: string
 }
 
-export const LIMITS = { name: 12, title: 50, goal: 30, idea: 1000 }
+export const LIMITS = { name: 12, title: 50, label: 16, goal: 30, idea: 1000 }
 export const MAX_PEOPLE = 6
 export const MAX_CHORE_POINTS = 100
 export const MAX_GOAL_POINTS = 5000
@@ -151,7 +156,12 @@ export const readGoal = (input: Fields): Goal => ({
 
 export const readTitle = (input: Fields) => readText(input.title, 'The chore', LIMITS.title)
 
+/** Null when it is left empty. */
+const readLabel = ({ label }: Fields) =>
+  label == null || (typeof label === 'string' && !label.trim()) ? null : readText(label, 'The label', LIMITS.label)
+
 export const readChore = (input: Fields): ChoreInput => ({
   title: readTitle(input),
   points: readWhole(input.points, 'The points', 1, MAX_CHORE_POINTS),
+  label: readLabel(input),
 })

@@ -203,6 +203,7 @@ export function App() {
                 key={chore.id}
                 look={lookFor(daysWaited(chore, today))}
                 title={chore.title}
+                label={chore.label}
                 detail={describeWait(chore, today)}
                 points={worth(chore, today)}
                 onEdit={edit(chore)}
@@ -216,7 +217,7 @@ export function App() {
               suggestions={board.suggestions}
               today={today}
               busy={busyId !== null}
-              onAdd={({ title, points }) => void change(title, () => api.addChore({ title, points }))}
+              onAdd={({ title, points, label }) => void change(title, () => api.addChore({ title, points, label }))}
               onSkip={({ title }) => void change(title, () => api.skipSuggestion(title))}
             />
           )}
@@ -248,6 +249,7 @@ export function App() {
                   key={chore.id}
                   look={lookFor(daysWaited(chore, today))}
                   title={chore.title}
+                  label={chore.label}
                   detail={mine ? 'You have it' : `${nameOf(chore.claimedBy)} has it`}
                   points={worth(chore, today)}
                   onEdit={edit(chore)}
@@ -269,6 +271,7 @@ export function App() {
                 key={completion.id}
                 look="fresh"
                 title={completion.title}
+                label={completion.label}
                 detail={`${completion.personId === me.id ? 'You' : nameOf(completion.personId)} did it`}
                 points={completion.points}
               >
@@ -295,6 +298,7 @@ export function App() {
         <Dialog key={panel.chore?.id ?? 'new'} title={panel.chore ? 'Edit chore' : 'Add chore'} onClose={closePanel}>
           <ChoreForm
             chore={panel.chore}
+            labels={board.labels}
             onSave={(input) => saveChore(panel.chore?.id, input)}
             onDelete={async () => {
               setBoard(await api.deleteChore(panel.chore!.id))

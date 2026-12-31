@@ -3,7 +3,7 @@ import { InvalidInput, idsToPin, inOrder, readChore, winners, worth } from '../s
 import { houseDate, weekStart } from '../shared/dates'
 import { describeWeekEnd } from '../src/describe'
 
-const chore = { points: 10, dueDate: '2027-01-04', claimedDate: null }
+const chore = { points: 10, label: null, dueDate: '2027-01-04', claimedDate: null }
 
 it('adds two points for each day a chore waits', () => {
   expect(worth(chore, '2027-01-04')).toBe(10)
@@ -58,7 +58,7 @@ it('names everyone who ties for the win', () => {
 
 it('tidies the title of a chore', () => {
   const input = { title: ' Take  out trash ', points: 10 }
-  expect(readChore(input)).toEqual({ title: 'Take out trash', points: 10 })
+  expect(readChore(input)).toEqual({ title: 'Take out trash', points: 10, label: null })
 })
 
 it('refuses chores that are not valid', () => {

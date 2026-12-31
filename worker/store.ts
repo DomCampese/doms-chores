@@ -18,16 +18,20 @@ interface ChoreRow {
   id: string
   title: string
   points: number
+  label: string | null
   due_date: string
   claimed_by: number | null
   claimed_date: string | null
   position: number | null
 }
 
+const MAX_LABELS = 8
+
 const choreFrom = (row: ChoreRow): Chore => ({
   id: row.id,
   title: row.title,
   points: row.points,
+  label: row.label,
   dueDate: row.due_date,
   claimedBy: row.claimed_by,
   claimedDate: row.claimed_date,
@@ -61,13 +65,13 @@ export async function readBoard(db: D1Database, today: string): Promise<Board> {
   const week = weekStart(today)
   const lastWeek = addDays(week, -7)
   const historyStart = addDays(today, -HISTORY_DAYS)
-  const [people, goal, choreRows, done, lastGoal, scores, history, skips] = await db.batch([
+  const [people, goal, choreRows, done, lastGoal, scores, history, skips, labels] = await db.batch([
     peopleWithStreaks(db, today),
     goalFor(db, week),
     db.prepare('SELECT * FROM chores WHERE due_date IS NOT NULL ORDER BY due_date, title'),
     db
       .prepare(
-        `SELECT id, title, person_id AS personId, points, done_date AS doneDate
+        `SELECT id, title, label, person_id AS personId, points, done_date AS doneDate
          FROM completions WHERE done_date >= ? ORDER BY id DESC`,
       )
       .bind(week),
@@ -81,7 +85,7 @@ export async function readBoard(db: D1Database, today: string): Promise<Board> {
       .bind(lastWeek, week),
     db
       .prepare(
-        `SELECT title, done_date AS doneDate,
+        `SELECT title, label, done_date AS doneDate,
            points - MAX(0, julianday(claimed_date) - julianday(due_date)) * ${POINTS_PER_DAY_WAITED} AS points
          FROM completions WHERE done_date >= ? ORDER BY done_date, id`,
       )
@@ -89,6 +93,9 @@ export async function readBoard(db: D1Database, today: string): Promise<Board> {
     db
       .prepare('SELECT title, skipped_date AS skippedDate FROM skipped_suggestions WHERE skipped_date >= ?')
       .bind(historyStart),
+    db
+      .prepare('SELECT label FROM chores WHERE label IS NOT NULL GROUP BY label ORDER BY COUNT(*) DESC, label LIMIT ?')
+      .bind(MAX_LABELS),
   ])
   const chores = (choreRows.results as ChoreRow[]).map(choreFrom)
   return {
@@ -96,6 +103,7 @@ export async function readBoard(db: D1Database, today: string): Promise<Board> {
     people: people.results as Person[],
     goal: goal.results[0] as Goal,
     chores,
+    labels: (labels.results as { label: string }[]).map(({ label }) => label),
     done: done.results as Completion[],
     lastWeek: { weekStart: lastWeek, goal: lastGoal.results[0] as Goal, scores: scores.results as Score[] },
     suggestions: suggest(
@@ -131,20 +139,20 @@ export const setGoal = (db: D1Database, today: string, { name, points }: Goal) =
     .bind(weekStart(today), name, points)
     .run()
 
-export const addChore = (db: D1Database, { title, points }: ChoreInput, today: string) =>
+export const addChore = (db: D1Database, { title, points, label }: ChoreInput, today: string) =>
   db
     .prepare(
-      'INSERT INTO chores (id, title, points, due_date) VALUES (?, ?, ?, ?)',
+      'INSERT INTO chores (id, title, points, label, due_date) VALUES (?, ?, ?, ?, ?)',
     )
-    .bind(crypto.randomUUID(), title, points, today)
+    .bind(crypto.randomUUID(), title, points, label, today)
     .run()
 
-export async function updateChore(db: D1Database, id: string, { title, points }: ChoreInput) {
+export async function updateChore(db: D1Database, id: string, { title, points, label }: ChoreInput) {
   const { meta } = await db
     .prepare(
-      'UPDATE chores SET title = ?, points = ? WHERE id = ? AND due_date IS NOT NULL',
+      'UPDATE chores SET title = ?, points = ?, label = ? WHERE id = ? AND due_date IS NOT NULL',
     )
-    .bind(title, points, id)
+    .bind(title, points, label, id)
     .run()
   return meta.changes > 0
 }
@@ -187,8 +195,8 @@ export async function finishChore(db: D1Database, id: string, today: string) {
   const [added] = await db.batch([
     db
       .prepare(
-        `INSERT INTO completions (chore_id, title, person_id, points, done_date, due_date, claimed_date)
-         SELECT id, title, claimed_by, ?, ?, due_date, claimed_date
+        `INSERT INTO completions (chore_id, title, label, person_id, points, done_date, due_date, claimed_date)
+         SELECT id, title, label, claimed_by, ?, ?, due_date, claimed_date
          FROM chores WHERE id = ? AND claimed_by = ? AND due_date = ?`,
       )
       .bind(worth(chore, today), today, id, chore.claimedBy, chore.dueDate),
