@@ -1,0 +1,132 @@
+.columns-bar {
+  position: relative;
+  display: flex;
+  margin-top: 16px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px 12px;
+}
+
+.label-filter > .link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.label-filter > .link span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.label-filter > .link svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.label-filter form {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 8px) 0 auto;
+  padding: 12px;
+  gap: 4px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.label-filter ul {
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.label-filter li button {
+  display: flex;
+  width: 100%;
+  padding: 0 11px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  font-weight: 500;
+  text-align: left;
+}
+
+.label-filter li button:focus-visible {
+  outline-offset: -3px;
+}
+
+.label-filter small {
+  font-size: 0.875rem;
+}
+
+.label-filter form p {
+  padding: 10px 11px;
+}
+
+@media (hover: hover) {
+  .label-filter li button:hover {
+    background: var(--ice);
+  }
+}
+
+.active-filter {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.active-filter .light {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.active-filter svg {
+  width: 12px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+/* Keeps the tabs on one line. */
+@media (max-width: 359.98px) {
+  .columns-bar nav {
+    gap: 14px;
+  }
+
+  .label-filter > .link svg {
+    display: none;
+  }
+}
+
+/* Without tabs, both sit in the gap above the columns, so nothing moves when they appear. */
+@media (min-width: 900px) {
+  .columns-bar {
+    margin-top: 0;
+  }
+
+  .label-filter {
+    position: absolute;
+    top: 8px;
+    right: 0;
+  }
+
+  .label-filter form {
+    left: auto;
+    width: 320px;
+  }
+
+  .active-filter {
+    position: absolute;
+    top: 8px;
+    right: 0;
+  }
+}

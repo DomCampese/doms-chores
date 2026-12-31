@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { InvalidInput, idsToPin, inOrder, readChore, winners, worth } from '../shared/chores'
 import { houseDate, weekStart } from '../shared/dates'
+import { countLabels, filterBoard } from '../shared/labels'
 import { describeWeekEnd } from '../src/describe'
 
 const chore = { points: 10, label: null, dueDate: '2027-01-04', claimedDate: null }
@@ -71,4 +72,24 @@ it('refuses chores that are not valid', () => {
     { points: '10' },
   ]
   for (const change of changes) expect(() => readChore({ ...valid, ...change })).toThrow(InvalidInput)
+})
+
+it('counts and filters labels in any spelling', () => {
+  const make = (id: string, label: string | null) => ({ ...chore, id, title: id, label, position: null, claimedBy: null })
+  const done = [{ id: 1, title: 'Mop', label: 'kitchen', personId: 1, points: 5, doneDate: '2027-01-04' }]
+  const board = {
+    today: '2027-01-04',
+    people: [],
+    goal: { name: 'Takeout', points: 300 },
+    chores: [make('a', 'Yard'), make('b', 'Kitchen'), make('c', null)],
+    labels: [],
+    done,
+    lastWeek: { weekStart: '2026-12-28', goal: { name: 'Takeout', points: 300 }, scores: [] },
+    suggestions: [],
+  }
+  expect(countLabels(board)).toEqual([{ label: 'Kitchen', count: 2 }, { label: 'Yard', count: 1 }])
+  const kitchen = filterBoard(board, 'KITCHEN')
+  expect(kitchen.chores.map(({ id }) => id)).toEqual(['b'])
+  expect(kitchen.done).toEqual(done)
+  expect(filterBoard(board, '')).toBe(board)
 })

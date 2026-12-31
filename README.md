@@ -53,6 +53,10 @@ board again. Boards also load every 30 seconds in case a socket is cut off.
 - **A label is only for organizing.** It changes no points and no order. Labels in use
   are offered again, the most used first, and a suggestion keeps the last one. The
   picker works like the one for people in the calendar.
+- **Filtering by a label changes only your own screen.** It covers the columns and the
+  suggestions, not the scores. The label is in the address, so a shared link opens
+  the same view after the password. Chores cannot be dragged while filtered,
+  because the order is shared.
 - **The bar at the top is the race and the goal.** Each block is one person's
   points. Together they fill the goal.
 - **A new goal applies from this week on.** Past weeks keep the goal they had.

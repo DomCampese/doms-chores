@@ -8,14 +8,16 @@ const POINT_CHOICES = [5, 10, 15, 20, 25]
 interface Props {
   chore?: Chore
   labels: string[]
+  /** The label a new chore starts with. */
+  startLabel: string
   onSave(chore: ChoreInput): Promise<void>
   onDelete(): Promise<void>
 }
 
-export function ChoreForm({ chore, labels, onSave, onDelete }: Props) {
+export function ChoreForm({ chore, labels, startLabel, onSave, onDelete }: Props) {
   const [title, setTitle] = useState(chore?.title ?? '')
   const [points, setPoints] = useState(chore?.points ?? 10)
-  const [label, setLabel] = useState(chore?.label ?? '')
+  const [label, setLabel] = useState(chore ? chore.label ?? '' : startLabel)
   const [typedLabel, setTypedLabel] = useState('')
   const [confirming, setConfirming] = useState(false)
   const { busy, error, run } = useSubmit()

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
 import { daysWaited, idsToPin, inOrder, worth, type Board, type Chore, type ChoreInput, type Completion } from '../shared/chores'
+import { countLabels, filterBoard, isLabeled } from '../shared/labels'
 import * as api from './api'
 import { BoardSkeleton } from './BoardSkeleton'
 import { ChoreForm } from './ChoreForm'
@@ -9,6 +10,8 @@ import { Dialog } from './Dialog'
 import { success, tick } from './haptic'
 import { House } from './House'
 import { Ideas } from './Ideas'
+import { ActiveFilter, LabelFilter } from './LabelFilter'
+import { readFilter, saveFilter } from './filtering'
 import { watchChanges } from './liveUpdates'
 import { Login } from './Login'
 import { Note } from './Note'
@@ -35,6 +38,7 @@ export function App() {
   const [board, setBoard] = useState<Board | null>(null)
   const [personId, setPersonId] = useState(api.savedPerson)
   const [column, setColumn] = useState<Column>('todo')
+  const [filter, setFilter] = useState(readFilter)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [error, setError] = useState('')
   /** The chore or completion with a request running. */
@@ -109,8 +113,12 @@ export function App() {
 
   const { today, lastWeek } = board
   const nameOf = (id: number | null) => board.people.find((person) => person.id === id)?.name ?? 'A past roommate'
-  const doing = board.chores.filter((chore) => chore.claimedBy !== null)
-  const free = board.chores.filter((chore) => chore.claimedBy === null)
+  const labels = countLabels(board)
+  // A link can have another spelling.
+  const filterName = labels.find(isLabeled(filter))?.label ?? filter
+  const shown = filterBoard(board, filter)
+  const doing = shown.chores.filter((chore) => chore.claimedBy !== null)
+  const free = shown.chores.filter((chore) => chore.claimedBy === null)
   const due = free.filter((chore) => chore.dueDate <= today)
   const todo = inOrder(due, today)
   const later = free.filter((chore) => chore.dueDate > today)
@@ -162,12 +170,19 @@ export function App() {
     closePanel()
   }
 
+  function changeFilter(label: string) {
+    saveFilter(label)
+    setFilter(label)
+  }
+
+  const nothing = (message: string) => <p class="empty">{filter ? `Nothing labeled ${filterName} here.` : message}</p>
+
   const edit = (chore: Chore) => () => setPanel({ name: 'chore', chore })
 
   const columns: { key: Column; label: string; count: number }[] = [
     { key: 'todo', label: 'To do', count: todo.length },
     { key: 'doing', label: 'Doing', count: doing.length },
-    { key: 'done', label: 'Done', count: board.done.length },
+    { key: 'done', label: 'Done', count: shown.done.length },
   ]
 
   return (
@@ -179,11 +194,16 @@ export function App() {
       </header>
       <Standings board={board} onShowIdeas={() => setPanel({ name: 'ideas' })} />
 
-      <nav aria-label="Columns">
-        {columns.map(({ key, label, count }) => (
-          <button key={key} type="button" aria-pressed={column === key} onClick={() => setColumn(key)}>{label} {count}</button>
-        ))}
-      </nav>
+      <div class="columns-bar">
+        <nav aria-label="Columns">
+          {columns.map(({ key, label, count }) => (
+            <button key={key} type="button" aria-pressed={column === key} onClick={() => setColumn(key)}>{label} {count}</button>
+          ))}
+        </nav>
+        {filter
+          ? <ActiveFilter label={filterName} onClear={() => changeFilter('')} />
+          : labels.length > 0 && <LabelFilter labels={labels} onPick={changeFilter} />}
+      </div>
 
       {error && <p class="error banner" role="alert">{error}</p>}
 
@@ -196,8 +216,8 @@ export function App() {
               <button type="button" class="light" onClick={() => setPanel({ name: 'chore' })}>Add the first chore</button>
             </div>
           )}
-          {todo.length === 0 && !isNew && <p class="empty">Nothing to do right now.</p>}
-          <SortableNotes onDragging={(dragging) => { isDragging.current = dragging }} onMove={move}>
+          {todo.length === 0 && !isNew && nothing('Nothing to do right now.')}
+          <SortableNotes locked={filter !== ''} onDragging={(dragging) => { isDragging.current = dragging }} onMove={move}>
             {todo.map((chore) => (
               <Note
                 key={chore.id}
@@ -212,9 +232,9 @@ export function App() {
               </Note>
             ))}
           </SortableNotes>
-          {board.suggestions.length > 0 && (
+          {shown.suggestions.length > 0 && (
             <Suggestions
-              suggestions={board.suggestions}
+              suggestions={shown.suggestions}
               today={today}
               busy={busyId !== null}
               onAdd={({ title, points, label }) => void change(title, () => api.addChore({ title, points, label }))}
@@ -240,7 +260,7 @@ export function App() {
 
         <section class="doing">
           <h2>Doing</h2>
-          {doing.length === 0 && <p class="empty">Nobody has claimed a chore.</p>}
+          {doing.length === 0 && nothing('Nobody has claimed a chore.')}
           <ul class="notes">
             {doing.map((chore) => {
               const mine = chore.claimedBy === me.id
@@ -264,9 +284,9 @@ export function App() {
 
         <section class="done">
           <h2>Done this week</h2>
-          {board.done.length === 0 && <p class="empty">Nothing finished yet this week.</p>}
+          {shown.done.length === 0 && nothing('Nothing finished yet this week.')}
           <ul class="notes">
-            {board.done.map((completion) => (
+            {shown.done.map((completion) => (
               <Note
                 key={completion.id}
                 look="fresh"
@@ -299,6 +319,7 @@ export function App() {
           <ChoreForm
             chore={panel.chore}
             labels={board.labels}
+            startLabel={filterName}
             onSave={(input) => saveChore(panel.chore?.id, input)}
             onDelete={async () => {
               setBoard(await api.deleteChore(panel.chore!.id))

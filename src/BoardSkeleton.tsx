@@ -1,5 +1,6 @@
 import './Note.css'
 import './Standings.css'
+import './LabelFilter.css'
 import './BoardSkeleton.css'
 
 const COLUMNS = [
@@ -21,9 +22,11 @@ export const BoardSkeleton = () => (
       <ol />
       <p class="week-end"><i /></p>
     </div>
-    <nav aria-hidden="true">
-      {COLUMNS.map(({ name }) => <button key={name} type="button" disabled><i /></button>)}
-    </nav>
+    <div class="columns-bar" aria-hidden="true">
+      <nav>
+        {COLUMNS.map(({ name }) => <button key={name} type="button" disabled><i /></button>)}
+      </nav>
+    </div>
     <div class="board" data-column="todo" aria-hidden="true">
       {COLUMNS.map(({ name, label, notes }) => (
         <section key={name} class={name}>

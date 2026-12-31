@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** Whether any word in the label starts with the text. */
-const matches = (label: string, text: string) => ` ${label}`.toLowerCase().includes(` ${text.toLowerCase()}`)
+export const labelMatches = (label: string, text: string) => ` ${label}`.toLowerCase().includes(` ${text.toLowerCase()}`)
 
 /** The spelling already in use, if there is one. */
 export const spellLabel = (text: string, known: string[]) =>
@@ -26,7 +26,7 @@ export function LabelField({ label, typed, known, onChange, onType }: Props) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(NONE)
   const text = typed.trim()
-  const found = known.filter((other) => matches(other, text))
+  const found = known.filter((other) => labelMatches(other, text))
   const isNew = text !== '' && !known.includes(spellLabel(text, known))
   const options = isNew ? [...found, text] : found
   const showing = open && options.length > 0

@@ -34,7 +34,6 @@
 
 nav {
   display: flex;
-  margin-top: 16px;
   gap: 22px;
 }
 
@@ -44,6 +43,7 @@ nav button {
   border-bottom: 4px solid transparent;
   border-radius: 0;
   font-size: 1.125rem;
+  white-space: nowrap;
 }
 
 nav [aria-pressed='true'] {
@@ -152,7 +152,7 @@ nav [aria-pressed='true'] {
 
   .board {
     display: grid;
-    margin-top: 36px;
+    margin-top: 60px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 32px;
   }

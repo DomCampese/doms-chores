@@ -8,19 +8,22 @@ const HOLD_MS = 250
 const ANIMATION_MS = 150
 
 interface Props {
+  /** The order is shared, so it cannot change while some notes are hidden. */
+  locked: boolean
   onDragging(dragging: boolean): void
   onMove(from: number, to: number): void
   children: ComponentChildren
 }
 
 /** Notes that can be dragged into another order. A touch has to hold first, so a swipe still scrolls. */
-export function SortableNotes({ onDragging, onMove, children }: Props) {
+export function SortableNotes({ locked, onDragging, onMove, children }: Props) {
   const list = useRef<HTMLUListElement>(null)
+  const sortable = useRef<Sortable>(null)
   const latest = useRef({ onDragging, onMove })
   latest.current = { onDragging, onMove }
 
   useEffect(() => {
-    const sortable = Sortable.create(list.current!, {
+    sortable.current = Sortable.create(list.current!, {
       animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ANIMATION_MS,
       delay: HOLD_MS,
       delayOnTouchOnly: true,
@@ -39,8 +42,10 @@ export function SortableNotes({ onDragging, onMove, children }: Props) {
         latest.current.onMove(oldIndex, newIndex)
       },
     })
-    return () => sortable.destroy()
+    return () => sortable.current?.destroy()
   }, [])
+
+  useEffect(() => sortable.current?.option('disabled', locked), [locked])
 
   return <ul ref={list} class="notes sortable">{children}</ul>
 }
