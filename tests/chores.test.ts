@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { InvalidInput, idsToPin, inOrder, readChore, winners, worth } from '../shared/chores'
 import { houseDate, weekStart } from '../shared/dates'
-import { countLabels, filterBoard } from '../shared/labels'
+import { countFitting, countLabels, filterBoard } from '../shared/labels'
 import { describeWeekEnd } from '../src/describe'
 
 const chore = { points: 10, label: null, dueDate: '2027-01-04', claimedDate: null }
@@ -92,4 +92,13 @@ it('counts and filters labels in any spelling', () => {
   expect(kitchen.chores.map(({ id }) => id)).toEqual(['b'])
   expect(kitchen.done).toEqual(done)
   expect(filterBoard(board, '')).toBe(board)
+})
+
+it('fits labels side by side, and leaves room for More only when it is needed', () => {
+  const widths = [100, 80, 60]
+  expect(countFitting(widths, 260, 10, 50)).toBe(3)
+  expect(countFitting(widths, 259, 10, 50)).toBe(2)
+  expect(countFitting(widths, 249, 10, 50)).toBe(1)
+  expect(countFitting(widths, 40, 10, 50)).toBe(0)
+  expect(countFitting([], 0, 10, 50)).toBe(0)
 })

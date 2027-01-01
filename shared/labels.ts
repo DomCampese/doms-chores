@@ -29,3 +29,13 @@ export function filterBoard(board: Board, label: string): Board {
     suggestions: board.suggestions.filter(matches),
   }
 }
+
+/** How many items fit side by side, from the first. Unless all do, `more` needs room too. */
+export function countFitting(widths: number[], room: number, gap: number, more: number) {
+  const fits = (count: number, extra: number) =>
+    widths.slice(0, count).reduce((sum, width) => sum + width + gap, -gap) + extra <= room
+  if (fits(widths.length, 0)) return widths.length
+  let count = 0
+  while (fits(count + 1, gap + more)) count++
+  return count
+}

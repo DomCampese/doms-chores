@@ -1,0 +1,74 @@
+.open-labels {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.label-row {
+  position: relative;
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.label-row > * {
+  flex: none;
+  white-space: nowrap;
+}
+
+.label-row [aria-pressed='true'] {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Out of the way, but still there to be measured. */
+.label-row > .no-room {
+  position: absolute;
+  visibility: hidden;
+}
+
+/* As wide as "Link copied", so the labels stay put. Before them, so its empty space does not show. */
+.open-labels > .link {
+  width: 100px;
+  flex: none;
+  order: -1;
+}
+
+.open-labels > .unused {
+  visibility: hidden;
+}
+
+.open-labels .label-filter {
+  position: relative;
+}
+
+.open-labels .label-filter form {
+  left: auto;
+  width: 300px;
+}
+
+/* The tabs keep their room when filtering shortens their counts, so the labels stay put. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .columns-bar nav {
+    min-width: 260px;
+  }
+}
+
+/* Without tabs, the labels sit in the gap above the columns, so nothing moves when they appear. */
+@media (min-width: 900px) {
+  .open-labels {
+    position: absolute;
+    inset: 8px 0 auto;
+  }
+
+  .label-row {
+    justify-content: flex-start;
+  }
+
+  .open-labels > .link {
+    order: 0;
+    text-align: right;
+  }
+}

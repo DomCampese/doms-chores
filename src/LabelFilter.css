@@ -107,26 +107,8 @@
   }
 }
 
-/* Without tabs, both sit in the gap above the columns, so nothing moves when they appear. */
 @media (min-width: 900px) {
   .columns-bar {
     margin-top: 0;
-  }
-
-  .label-filter {
-    position: absolute;
-    top: 8px;
-    right: 0;
-  }
-
-  .label-filter form {
-    left: auto;
-    width: 320px;
-  }
-
-  .active-filter {
-    position: absolute;
-    top: 8px;
-    right: 0;
   }
 }

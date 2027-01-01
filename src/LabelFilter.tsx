@@ -7,12 +7,13 @@ import { ShareButton } from './ShareButton'
 import './LabelFilter.css'
 
 interface Props {
+  name: 'Filter' | 'More'
   labels: LabelCount[]
   onPick(label: string): void
 }
 
-/** The link beside the tabs, and the labels it opens. */
-export function LabelFilter({ labels, onPick }: Props) {
+/** A link, and the labels it opens. */
+export function LabelFilter({ name, labels, onPick }: Props) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const wrapper = useRef<HTMLDivElement>(null)
@@ -31,6 +32,11 @@ export function LabelFilter({ labels, onPick }: Props) {
     }
   }, [open])
 
+  function pick(label: string) {
+    setOpen(false)
+    onPick(label)
+  }
+
   function onKeyDown(e: KeyboardEvent) {
     if (e.key !== 'Escape') return
     setOpen(false)
@@ -43,14 +49,14 @@ export function LabelFilter({ labels, onPick }: Props) {
         setText('')
         setOpen(!open)
       }}>
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M5 10h10M8 15h4" /></svg>
-        <span>Filter</span>
+        {name === 'Filter' && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M5 10h10M8 15h4" /></svg>}
+        <span>{name}</span>
       </button>
       {open && (
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            if (text.trim() && found.length > 0) onPick(found[0].label)
+            if (text.trim() && found.length > 0) pick(found[0].label)
           }}
         >
           <input
@@ -65,7 +71,7 @@ export function LabelFilter({ labels, onPick }: Props) {
           <ul>
             {found.map(({ label, count }) => (
               <li key={label.toLowerCase()}>
-                <button type="button" onClick={() => onPick(label)}>{label} <small aria-label={count === 1 ? '1 chore' : `${count} chores`}>{count}</small></button>
+                <button type="button" onClick={() => pick(label)}>{label} <small aria-label={count === 1 ? '1 chore' : `${count} chores`}>{count}</small></button>
               </li>
             ))}
           </ul>

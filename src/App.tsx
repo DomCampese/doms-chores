@@ -15,10 +15,12 @@ import { readFilter, saveFilter } from './filtering'
 import { watchChanges } from './liveUpdates'
 import { Login } from './Login'
 import { Note } from './Note'
+import { OpenLabels } from './OpenLabels'
 import { PersonPicker } from './PersonPicker'
 import { SortableNotes } from './SortableNotes'
 import { Standings } from './Standings'
 import { Suggestions } from './Suggestions'
+import { useMedia } from './useMedia'
 import { Version } from './Version'
 import { WeekResults } from './WeekResults'
 import './Note.css'
@@ -30,6 +32,8 @@ type Panel = { name: 'chore'; chore?: Chore } | { name: 'house' } | { name: 'ide
 
 const REFRESH_MS = 30_000
 const OLD_DAYS = 3
+/** A computer, or a folding phone that is open. */
+const ROOM_FOR_LABELS = '(min-width: 600px)'
 
 const lookFor = (waited: number) => (waited >= OLD_DAYS ? 'old' : waited ? 'waiting' : 'fresh')
 
@@ -39,6 +43,7 @@ export function App() {
   const [personId, setPersonId] = useState(api.savedPerson)
   const [column, setColumn] = useState<Column>('todo')
   const [filter, setFilter] = useState(readFilter)
+  const hasRoom = useMedia(ROOM_FOR_LABELS)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [error, setError] = useState('')
   /** The chore or completion with a request running. */
@@ -200,9 +205,11 @@ export function App() {
             <button key={key} type="button" aria-pressed={column === key} onClick={() => setColumn(key)}>{label} {count}</button>
           ))}
         </nav>
-        {filter
-          ? <ActiveFilter label={filterName} onClear={() => changeFilter('')} />
-          : labels.length > 0 && <LabelFilter labels={labels} onPick={changeFilter} />}
+        {hasRoom
+          ? (filter || labels.length > 0) && <OpenLabels labels={labels} active={filterName} onChange={changeFilter} />
+          : filter
+            ? <ActiveFilter label={filterName} onClear={() => changeFilter('')} />
+            : labels.length > 0 && <LabelFilter name="Filter" labels={labels} onPick={changeFilter} />}
       </div>
 
       {error && <p class="error banner" role="alert">{error}</p>}

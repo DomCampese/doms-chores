@@ -56,7 +56,8 @@ board again. Boards also load every 30 seconds in case a socket is cut off.
 - **Filtering by a label changes only your own screen.** It covers the columns and the
   suggestions, not the scores. The label is in the address, so a shared link opens
   the same view after the password. Chores cannot be dragged while filtered,
-  because the order is shared.
+  because the order is shared. Screens at least 600 px wide show the labels as
+  buttons, and the ones that do not fit are under More.
 - **The bar at the top is the race and the goal.** Each block is one person's
   points. Together they fill the goal.
 - **A new goal applies from this week on.** Past weeks keep the goal they had.
