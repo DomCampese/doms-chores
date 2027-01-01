@@ -7,6 +7,7 @@ const POINT_CHOICES = [5, 10, 15, 20, 25]
 
 interface Props {
   chore?: Chore
+  hasLabels: boolean
   labels: string[]
   /** The label a new chore starts with. */
   startLabel: string
@@ -14,7 +15,7 @@ interface Props {
   onDelete(): Promise<void>
 }
 
-export function ChoreForm({ chore, labels, startLabel, onSave, onDelete }: Props) {
+export function ChoreForm({ chore, hasLabels, labels, startLabel, onSave, onDelete }: Props) {
   const [title, setTitle] = useState(chore?.title ?? '')
   const [points, setPoints] = useState(chore?.points ?? 10)
   const [label, setLabel] = useState(chore ? chore.label ?? '' : startLabel)
@@ -34,7 +35,7 @@ export function ChoreForm({ chore, labels, startLabel, onSave, onDelete }: Props
         <input value={title} onInput={(e) => setTitle(e.currentTarget.value)} required maxLength={LIMITS.title} autocomplete="off" />
       </label>
 
-      <LabelField label={label} typed={typedLabel} known={labels} onChange={setLabel} onType={setTypedLabel} />
+      {hasLabels && <LabelField label={label} typed={typedLabel} known={labels} onChange={setLabel} onType={setTypedLabel} />}
 
       <fieldset>
         <legend>Points</legend>

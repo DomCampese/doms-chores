@@ -4,6 +4,7 @@ import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import {
   asFields,
+  type Board,
   InvalidInput,
   MAX_PEOPLE,
   readChore,
@@ -36,7 +37,10 @@ async function readBody(c: Context<AppEnv>) {
   return asFields(body)
 }
 
-const sendBoard = async (c: Context<AppEnv>) => c.json(await store.readBoard(c.var.house.db, today()))
+async function sendBoard(c: Context<AppEnv>) {
+  const { db, features } = c.var.house
+  return c.json({ ...(await store.readBoard(db, today())), features } satisfies Board)
+}
 
 const sendIdeas = async (c: Context<AppEnv>) => c.json(await store.listIdeas(c.var.house.db))
 

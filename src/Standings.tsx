@@ -28,7 +28,7 @@ export function Standings({ board, onShowIdeas }: { board: Board; onShowIdeas():
           <li key={id} class={look} style={{ flexGrow: points }}>
             <span><span class="name">{name}</span>{champions.includes(name) && <Crown label="Won last week" />}</span>
             <b>{points}</b>
-            {streak > 0 && <Streak days={streak} lit={didToday(board, id)} />}
+            {board.features.streaks && streak > 0 && <Streak days={streak} lit={didToday(board, id)} />}
           </li>
         ))}
         {left > 0 && <li class="left" aria-hidden="true" style={{ flexGrow: left }} />}

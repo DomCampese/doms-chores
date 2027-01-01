@@ -44,7 +44,14 @@ export interface Score {
   chores: number
 }
 
+/** What a house can have turned off. */
+export interface Features {
+  labels: boolean
+  streaks: boolean
+}
+
 export interface Board {
+  features: Features
   today: string
   people: Person[]
   goal: Goal

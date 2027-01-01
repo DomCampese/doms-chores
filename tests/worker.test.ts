@@ -257,6 +257,7 @@ it('keeps two houses apart', async () => {
   const ask = (method: string, path: string, body?: unknown) => makeRequest(method, path, { token: other, body })
   const empty = await (await ask('GET', 'board')).json<Board>()
   expect([empty.people, empty.chores, empty.labels]).toEqual([[], [], []])
+  expect(empty.features).toEqual({ labels: false, streaks: false })
   expect((await ask('PUT', `chores/${id}`, { title: 'Mine', points: 5 })).status).toBe(404)
   await ask('DELETE', `chores/${id}`)
   await ask('PUT', 'goal', { name: 'Sushi', points: 500 })
@@ -266,6 +267,7 @@ it('keeps two houses apart', async () => {
   expect(mine.chores).toMatchObject([{ id, title: 'Dishes' }])
   expect(mine.goal.name).toBe('Takeout night')
   expect(mine.people).toHaveLength(2)
+  expect(mine.features).toEqual({ labels: true, streaks: true })
   expect(await (await makeRequest('GET', 'ideas')).json()).toEqual([])
 })
 

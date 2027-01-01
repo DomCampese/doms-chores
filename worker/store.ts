@@ -59,7 +59,7 @@ const peopleWithStreaks = (db: D1Database, today: string) =>
     )
     .bind(addDays(today, -1))
 
-export async function readBoard(db: D1Database, today: string): Promise<Board> {
+export async function readBoard(db: D1Database, today: string): Promise<Omit<Board, 'features'>> {
   const week = weekStart(today)
   const lastWeek = addDays(week, -7)
   const historyStart = addDays(today, -HISTORY_DAYS)

@@ -61,6 +61,9 @@ board again. Boards also load every 30 seconds in case a socket is cut off.
   buttons, and the ones that do not fit are under More.
 - **The password decides which house someone enters.** Houses share nothing: each has
   its own database, sessions and live updates (`worker/houses.ts`).
+- **A house can have labels or streaks turned off** (`features` in `worker/houses.ts`).
+  That only hides them, so turning one back on shows what was there. Name a new flag
+  after what it does, and remove it once every house has the same setting.
 - **The bar at the top is the race and the goal.** Each block is one person's
   points. Together they fill the goal.
 - **A new goal applies from this week on.** Past weeks keep the goal they had.

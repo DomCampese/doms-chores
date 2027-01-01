@@ -42,7 +42,7 @@ export function App() {
   const [board, setBoard] = useState<Board | null>(null)
   const [personId, setPersonId] = useState(api.savedPerson)
   const [column, setColumn] = useState<Column>('todo')
-  const [filter, setFilter] = useState(readFilter)
+  const [savedFilter, setFilter] = useState(readFilter)
   const hasRoom = useMedia(ROOM_FOR_LABELS)
   const [panel, setPanel] = useState<Panel | null>(null)
   const [error, setError] = useState('')
@@ -123,9 +123,11 @@ export function App() {
   }
   if (!me) return <PersonPicker people={board.people} onPick={pickPerson} onChanged={setBoard} />
 
-  const { today, lastWeek } = board
+  const { today, lastWeek, features } = board
   const nameOf = (id: number | null) => board.people.find((person) => person.id === id)?.name ?? 'A past roommate'
-  const labels = countLabels(board)
+  const labels = features.labels ? countLabels(board) : []
+  const filter = features.labels ? savedFilter : ''
+  const labelOf = (item: Chore | Completion) => (features.labels ? item.label : null)
   // A link can have another spelling.
   const filterName = labels.find(isLabeled(filter))?.label ?? filter
   const shown = filterBoard(board, filter)
@@ -237,7 +239,7 @@ export function App() {
                 key={chore.id}
                 look={lookFor(daysWaited(chore, today))}
                 title={chore.title}
-                label={chore.label}
+                label={labelOf(chore)}
                 detail={describeWait(chore, today)}
                 points={worth(chore, today)}
                 onEdit={edit(chore)}
@@ -283,7 +285,7 @@ export function App() {
                   key={chore.id}
                   look={lookFor(daysWaited(chore, today))}
                   title={chore.title}
-                  label={chore.label}
+                  label={labelOf(chore)}
                   detail={mine ? 'You have it' : `${nameOf(chore.claimedBy)} has it`}
                   points={worth(chore, today)}
                   onEdit={edit(chore)}
@@ -305,7 +307,7 @@ export function App() {
                 key={completion.id}
                 look="fresh"
                 title={completion.title}
-                label={completion.label}
+                label={labelOf(completion)}
                 detail={`${completion.personId === me.id ? 'You' : nameOf(completion.personId)} did it`}
                 points={completion.points}
               >
@@ -332,6 +334,7 @@ export function App() {
         <Dialog key={panel.chore?.id ?? 'new'} title={panel.chore ? 'Edit chore' : 'Add chore'} onClose={closePanel}>
           <ChoreForm
             chore={panel.chore}
+            hasLabels={features.labels}
             labels={board.labels}
             startLabel={filterName}
             onSave={(input) => saveChore(panel.chore?.id, input)}

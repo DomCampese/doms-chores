@@ -78,6 +78,7 @@ it('counts and filters labels in any spelling', () => {
   const make = (id: string, label: string | null) => ({ ...chore, id, title: id, label, position: null, claimedBy: null })
   const done = [{ id: 1, title: 'Mop', label: 'kitchen', personId: 1, points: 5, doneDate: '2027-01-04' }]
   const board = {
+    features: { labels: true, streaks: true },
     today: '2027-01-04',
     people: [],
     goal: { name: 'Takeout', points: 300 },
