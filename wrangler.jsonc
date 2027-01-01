@@ -11,8 +11,14 @@
     {
       "binding": "DB",
       "database_name": "doms-chores",
-      // scripts/prepare-deploy.mjs replaces this with the real id.
-      "database_id": "local",
+      // scripts/prepare-deploy.mjs replaces these with the real ids.
+      "database_id": "doms-chores",
+      "migrations_dir": "migrations"
+    },
+    {
+      "binding": "DB_2",
+      "database_name": "doms-chores-2",
+      "database_id": "doms-chores-2",
       "migrations_dir": "migrations"
     }
   ],

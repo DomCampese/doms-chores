@@ -1,6 +1,7 @@
 import { applyD1Migrations, createExecutionContext, reset, waitOnExecutionContext } from 'cloudflare:test'
 import { env } from 'cloudflare:workers'
 import type { D1Migration } from '@cloudflare/vitest-plugin'
+import { sign as signToken } from 'hono/jwt'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Board, Idea } from '../shared/chores'
 import worker from '../worker/index'
@@ -13,13 +14,15 @@ const NEXT_MONDAY = '2027-01-11'
 
 let token = ''
 
+const sign = (payload: { exp: number; house?: string }, secret: string) => signToken(payload, secret, 'HS256')
+
 const setDay = (date: string) => vi.setSystemTime(new Date(`${date}T17:00:00Z`))
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   setDay(MONDAY)
   const { TEST_MIGRATIONS } = env as unknown as { TEST_MIGRATIONS: D1Migration[] }
-  await applyD1Migrations(env.DB, TEST_MIGRATIONS)
+  for (const db of [env.DB, env.DB_2]) await applyD1Migrations(db, TEST_MIGRATIONS)
   token = await logIn()
 })
 
@@ -43,8 +46,8 @@ async function makeRequest(method: string, path: string, options: { token?: stri
   return response
 }
 
-async function logIn() {
-  const response = await makeRequest('POST', 'login', { body: { password: 'test-house' } })
+async function logIn(password = 'test-house') {
+  const response = await makeRequest('POST', 'login', { body: { password } })
   return (await response.json<{ token: string }>()).token
 }
 
@@ -248,6 +251,52 @@ it('pins chores in an order and unpins the rest', async () => {
   expect((await makeRequest('PUT', 'chores/pinned', { body: { ids: 'x' } })).status).toBe(400)
 })
 
+it('keeps two houses apart', async () => {
+  const { id } = await setUp()
+  const other = await logIn('test-house-2')
+  const ask = (method: string, path: string, body?: unknown) => makeRequest(method, path, { token: other, body })
+  const empty = await (await ask('GET', 'board')).json<Board>()
+  expect([empty.people, empty.chores, empty.labels]).toEqual([[], [], []])
+  expect((await ask('PUT', `chores/${id}`, { title: 'Mine', points: 5 })).status).toBe(404)
+  await ask('DELETE', `chores/${id}`)
+  await ask('PUT', 'goal', { name: 'Sushi', points: 500 })
+  const { people } = await (await ask('POST', 'people', { name: 'Dom' })).json<Board>()
+  await ask('POST', 'ideas', { personId: people[0].id, text: 'Photos' })
+  const mine = await loadBoard()
+  expect(mine.chores).toMatchObject([{ id, title: 'Dishes' }])
+  expect(mine.goal.name).toBe('Takeout night')
+  expect(mine.people).toHaveLength(2)
+  expect(await (await makeRequest('GET', 'ideas')).json()).toEqual([])
+})
+
+it('does not let a session name another house, or outlive its own password', async () => {
+  const other = await logIn('test-house-2')
+  const [header, , signature] = token.split('.')
+  const payload = btoa(JSON.stringify({ exp: 9_999_999_999, house: '2' })).replace(/=+$/, '')
+  expect((await makeRequest('GET', 'board', { token: `${header}.${payload}.${signature}` })).status).toBe(401)
+  const unknown = await sign({ exp: 9_999_999_999, house: '3' }, 'test-secret.test-house')
+  expect((await makeRequest('GET', 'board', { token: unknown })).status).toBe(401)
+  const changed = { env: { ...env, HOUSE_PASSWORD_2: 'new' } }
+  expect((await makeRequest('GET', 'board', { ...changed, token: other })).status).toBe(401)
+  expect((await makeRequest('GET', 'board', changed)).status).toBe(200)
+})
+
+it('keeps sessions from before there was a second house', async () => {
+  await setUp()
+  const old = await sign({ exp: 9_999_999_999 }, 'test-secret.test-house')
+  const board = await (await makeRequest('GET', 'board', { token: old })).json<Board>()
+  expect(board.people).toHaveLength(2)
+  const forged = await sign({ exp: 9_999_999_999 }, 'test-secret.test-house-2')
+  expect((await makeRequest('GET', 'board', { token: forged })).status).toBe(401)
+})
+
+it('closes a house without a password', async () => {
+  const closed = { ...env, HOUSE_PASSWORD_2: '' }
+  expect((await makeRequest('POST', 'login', { body: { password: '' }, env: closed })).status).toBe(401)
+  const forged = await sign({ exp: 9_999_999_999, house: '2' }, 'test-secret.')
+  expect((await makeRequest('GET', 'board', { token: forged, env: closed })).status).toBe(401)
+})
+
 async function openLive(protocols: string) {
   const request = new Request<unknown, IncomingRequestCfProperties>('https://api.test/api/live', {
     headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': protocols },
@@ -264,6 +313,7 @@ it('tells open boards about a change, and not about a failed one', async () => {
   socket.addEventListener('message', ({ data }) => messages.push(data))
   socket.accept()
   await makeRequest('POST', 'chores', { body: { title: '' } })
+  await makeRequest('POST', 'people', { token: await logIn('test-house-2'), body: { name: 'Lee' } })
   await loadBoard()
   await change('POST', 'people', { name: 'Dom' })
   await vi.waitFor(() => expect(messages).toEqual(['changed']))

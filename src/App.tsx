@@ -96,7 +96,14 @@ export function App() {
     }
   }, [signedIn, refresh])
 
-  if (!signedIn) return <Login onDone={() => setSignedIn(true)} />
+  if (!signedIn) {
+    const enter = () => {
+      setPersonId(api.savedPerson())
+      setSeenWeek(api.seenWeek())
+      setSignedIn(true)
+    }
+    return <Login onDone={enter} />
+  }
   if (!board) {
     // Without a saved person, the next page asks for a name and is not the board.
     if (personId && !error) return <BoardSkeleton />

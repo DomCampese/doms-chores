@@ -24,4 +24,4 @@ export class House extends DurableObject<Env> {
   }
 }
 
-export const theHouse = (env: Env) => env.HOUSE.getByName('house')
+export const liveHouse = (env: Env, id: string) => env.HOUSE.getByName(id)

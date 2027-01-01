@@ -1,7 +1,8 @@
 # Chores
 
-A chore board for the house at <https://chores.domcampese.com/>. Everyone signs
-in with the same password and picks their name once on each device. Anyone can
+A chore board for households at <https://chores.domcampese.com/>. Each house has
+its own password and its own board. Everyone in a house signs in with its password
+and picks their name once on each device. Anyone can
 add, edit, claim and finish chores.
 
 | Part | Where it runs | Code |
@@ -58,6 +59,8 @@ board again. Boards also load every 30 seconds in case a socket is cut off.
   the same view after the password. Chores cannot be dragged while filtered,
   because the order is shared. Screens at least 600 px wide show the labels as
   buttons, and the ones that do not fit are under More.
+- **The password decides which house someone enters.** Houses share nothing: each has
+  its own database, sessions and live updates (`worker/houses.ts`).
 - **The bar at the top is the race and the goal.** Each block is one person's
   points. Together they fill the goal.
 - **A new goal applies from this week on.** Past weeks keep the goal they had.
@@ -78,11 +81,16 @@ Every push to `main` tests and deploys. It needs these repository secrets:
 |---|---|
 | `CLOUDFLARE_API_TOKEN` | A token that can edit Workers and D1 |
 | `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account's id |
-| `HOUSE_PASSWORD` | The password everyone shares |
+| `HOUSE_PASSWORD` | The first house's password |
+| `HOUSE_PASSWORD_2` | The second house's password, different from the first |
 | `JWT_SECRET` | At least 32 random characters, different from the calendar's |
 
-To change the password, change its secret and run the **Deploy** workflow again.
-Everyone is signed out.
+To change a password, change its secret and run the **Deploy** workflow again.
+Everyone in that house is signed out.
+
+To add a house, give it the next number everywhere the second one appears: search
+for `DB_2`, `HOUSE_PASSWORD_2` and `doms-chores-2`. Add its password as a secret
+before pushing. The deploy creates the database.
 
 ## Running it locally
 
@@ -93,5 +101,5 @@ npm run dev:api   # in one terminal
 npm run dev       # in another
 ```
 
-The local password is in `.dev.vars`. `npm run check` checks types and
+The local passwords are in `.dev.vars`. `npm run check` checks types and
 `npm test` runs the tests.

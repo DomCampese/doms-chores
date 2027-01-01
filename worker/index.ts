@@ -15,8 +15,8 @@ import {
   readTitle,
 } from '../shared/chores'
 import { houseDate } from '../shared/dates'
-import { createToken, isPassword, isToken, signedIn, type AppEnv } from './auth'
-import { LIVE_PROTOCOL, theHouse } from './live'
+import { createToken, houseWithPassword, houseWithToken, signedIn, type AppEnv } from './auth'
+import { LIVE_PROTOCOL, liveHouse } from './live'
 import { takeHit } from './rateLimit'
 import * as store from './store'
 
@@ -36,9 +36,9 @@ async function readBody(c: Context<AppEnv>) {
   return asFields(body)
 }
 
-const sendBoard = async (c: Context<AppEnv>) => c.json(await store.readBoard(c.env.DB, today()))
+const sendBoard = async (c: Context<AppEnv>) => c.json(await store.readBoard(c.var.house.db, today()))
 
-const sendIdeas = async (c: Context<AppEnv>) => c.json(await store.listIdeas(c.env.DB))
+const sendIdeas = async (c: Context<AppEnv>) => c.json(await store.listIdeas(c.var.house.db))
 
 const app = new Hono<AppEnv>().basePath('/api')
 
@@ -55,10 +55,9 @@ app.notFound((c) => c.json({ error: 'Not found.' }, 404))
 app.get('/live', async (c) => {
   if (c.req.header('Upgrade') !== 'websocket') throw new HTTPException(426, { message: 'Expected a WebSocket.' })
   const [protocol, token = ''] = (c.req.header('Sec-WebSocket-Protocol') ?? '').split(/, */)
-  if (protocol !== LIVE_PROTOCOL || !(await isToken(c.env, token))) {
-    throw new HTTPException(401, { message: 'Enter the password again.' })
-  }
-  return theHouse(c.env).fetch(c.req.raw)
+  const house = protocol === LIVE_PROTOCOL && (await houseWithToken(c.env, token))
+  if (!house) throw new HTTPException(401, { message: 'Enter the password again.' })
+  return liveHouse(c.env, house.id).fetch(c.req.raw)
 })
 
 app.use(
@@ -87,11 +86,10 @@ app.post('/login', async (c) => {
   if (typeof password !== 'string') throw new InvalidInput('Enter the password.')
   const { limit, windowMinutes } = WRONG_PASSWORDS
   const undoHit = await takeHit(c.req.raw, c.env.DB, 'login', limit, windowMinutes)
-  if (!(await isPassword(c.env, password))) {
-    throw new HTTPException(401, { message: 'That is not the password.' })
-  }
+  const house = await houseWithPassword(c.env, password)
+  if (!house) throw new HTTPException(401, { message: 'That is not the password.' })
   await undoHit()
-  return c.json({ token: await createToken(c.env) })
+  return c.json({ token: await createToken(c.env, house), house: house.id })
 })
 
 // Everything below needs the password. Every change answers with the new board or list of ideas.
@@ -99,75 +97,75 @@ app.use(signedIn)
 
 app.use(async (c, next) => {
   await next()
-  if (c.req.method !== 'GET' && c.res.ok) c.executionCtx.waitUntil(theHouse(c.env).announceChange())
+  if (c.req.method !== 'GET' && c.res.ok) c.executionCtx.waitUntil(liveHouse(c.env, c.var.house.id).announceChange())
 })
 
 app.get('/board', sendBoard)
 
 app.post('/people', async (c) => {
-  const added = await store.addPerson(c.env.DB, readName(await readBody(c)))
+  const added = await store.addPerson(c.var.house.db, readName(await readBody(c)))
   if (!added) throw conflict(`The board has room for ${MAX_PEOPLE} people.`)
   return sendBoard(c)
 })
 
 app.delete('/people/:id{\\d+}', async (c) => {
-  await store.removePerson(c.env.DB, Number(c.req.param('id')))
+  await store.removePerson(c.var.house.db, Number(c.req.param('id')))
   return sendBoard(c)
 })
 
 app.put('/goal', async (c) => {
-  await store.setGoal(c.env.DB, today(), readGoal(await readBody(c)))
+  await store.setGoal(c.var.house.db, today(), readGoal(await readBody(c)))
   return sendBoard(c)
 })
 
 app.post('/chores', async (c) => {
-  await store.addChore(c.env.DB, readChore(await readBody(c)), today())
+  await store.addChore(c.var.house.db, readChore(await readBody(c)), today())
   return sendBoard(c)
 })
 
 // Before /chores/:id, which would match it too.
 app.put('/chores/pinned', async (c) => {
-  await store.pinChores(c.env.DB, readPinned(await readBody(c)))
+  await store.pinChores(c.var.house.db, readPinned(await readBody(c)))
   return sendBoard(c)
 })
 
 app.put('/chores/:id', async (c) => {
-  const found = await store.updateChore(c.env.DB, c.req.param('id'), readChore(await readBody(c)))
+  const found = await store.updateChore(c.var.house.db, c.req.param('id'), readChore(await readBody(c)))
   if (!found) throw new HTTPException(404, { message: 'That chore was finished or deleted.' })
   return sendBoard(c)
 })
 
 app.delete('/chores/:id', async (c) => {
-  await store.deleteChore(c.env.DB, c.req.param('id'))
+  await store.deleteChore(c.var.house.db, c.req.param('id'))
   return sendBoard(c)
 })
 
 app.put('/chores/:id/claim', async (c) => {
   const personId = readPersonId(await readBody(c))
-  const claimed = await store.claimChore(c.env.DB, c.req.param('id'), personId, today())
+  const claimed = await store.claimChore(c.var.house.db, c.req.param('id'), personId, today())
   if (!claimed) throw conflict('Someone else got to that chore first.')
   return sendBoard(c)
 })
 
 app.delete('/chores/:id/claim', async (c) => {
-  await store.releaseChore(c.env.DB, c.req.param('id'))
+  await store.releaseChore(c.var.house.db, c.req.param('id'))
   return sendBoard(c)
 })
 
 app.post('/chores/:id/finish', async (c) => {
-  const finished = await store.finishChore(c.env.DB, c.req.param('id'), today())
+  const finished = await store.finishChore(c.var.house.db, c.req.param('id'), today())
   if (!finished) throw conflict('That chore is already finished or was put back.')
   return sendBoard(c)
 })
 
 app.delete('/completions/:id{\\d+}', async (c) => {
-  const undone = await store.undoCompletion(c.env.DB, Number(c.req.param('id')), today())
+  const undone = await store.undoCompletion(c.var.house.db, Number(c.req.param('id')), today())
   if (!undone) throw conflict('That was already undone, or its week is over.')
   return sendBoard(c)
 })
 
 app.post('/suggestions/skip', async (c) => {
-  await store.skipSuggestion(c.env.DB, readTitle(await readBody(c)), today())
+  await store.skipSuggestion(c.var.house.db, readTitle(await readBody(c)), today())
   return sendBoard(c)
 })
 
@@ -176,14 +174,14 @@ app.get('/ideas', sendIdeas)
 app.post('/ideas', async (c) => {
   const body = await readBody(c)
   const [personId, text] = [readPersonId(body), readIdea(body)]
-  await takeHit(c.req.raw, c.env.DB, 'idea', IDEAS.limit, IDEAS.windowMinutes)
-  const added = await store.addIdea(c.env.DB, personId, text, today())
+  await takeHit(c.req.raw, c.var.house.db, 'idea', IDEAS.limit, IDEAS.windowMinutes)
+  const added = await store.addIdea(c.var.house.db, personId, text, today())
   if (!added) throw conflict('You were removed from the house. Pick your name again.')
   return sendIdeas(c)
 })
 
 app.delete('/ideas/:id{\\d+}', async (c) => {
-  await store.deleteIdea(c.env.DB, Number(c.req.param('id')))
+  await store.deleteIdea(c.var.house.db, Number(c.req.param('id')))
   return sendIdeas(c)
 })
 

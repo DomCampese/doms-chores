@@ -2,6 +2,7 @@ import type { Board, ChoreInput, Goal, Idea } from '../shared/chores'
 
 const API_URL: string = import.meta.env.VITE_API_URL ?? ''
 const SESSION_KEY = 'doms-chores-token'
+const HOUSE_KEY = 'doms-chores-house'
 const PERSON_KEY = 'doms-chores-person'
 const SEEN_WEEK_KEY = 'doms-chores-seen-week'
 
@@ -50,7 +51,13 @@ export function openLiveSocket() {
 }
 
 export async function logIn(password: string) {
-  const { token } = await makeRequest<{ token: string }>('POST', 'login', { password })
+  const { token, house } = await makeRequest<{ token: string; house: string }>('POST', 'login', { password })
+  // Ids start over in each house, so the saved person would be someone else there.
+  if (house !== (localStorage.getItem(HOUSE_KEY) ?? '1')) {
+    localStorage.removeItem(PERSON_KEY)
+    localStorage.removeItem(SEEN_WEEK_KEY)
+  }
+  localStorage.setItem(HOUSE_KEY, house)
   localStorage.setItem(SESSION_KEY, token)
 }
 

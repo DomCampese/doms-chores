@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "wrangler d1 migrations apply doms-chores --local && wrangler dev",
+    "dev:api": "wrangler d1 migrations apply doms-chores --local && wrangler d1 migrations apply doms-chores-2 --local && wrangler dev",
     "build": "vite build",
     "types": "wrangler types worker/worker-env.d.ts --env-file .dev.vars.example",
     "check": "npm run types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
@@ -27,5 +27,5 @@
     "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   },
-  "version": "1.7.0"
+  "version": "1.8.0"
 }
